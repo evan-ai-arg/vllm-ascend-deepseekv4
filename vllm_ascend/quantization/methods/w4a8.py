@@ -562,8 +562,8 @@ class AscendW4A8DynamicFusedMoEMethod(AscendMoEScheme):
 
         self.update_bias(layer, w13_bias, w2_bias)
 
-        layer.w13_weight.data = maybe_trans_nz(layer.w13_weight.data.to(torch.float32))
-        layer.w2_weight.data = maybe_trans_nz(layer.w2_weight.data.to(torch.float32))
+        layer.w13_weight.data = torch_npu.npu_format_cast(layer.w13_weight.data.to(torch.float32),29)
+        layer.w2_weight.data = torch_npu.npu_format_cast(layer.w2_weight.data.to(torch.float32),29)
 
         if self.dynamic_eplb:
             layer.w13_weight_list = [weight.clone() for weight in layer.w13_weight.data.unbind(dim=0)]
