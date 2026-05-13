@@ -556,9 +556,11 @@ class AscendW4A8DynamicFusedMoEMethod(AscendMoEScheme):
         self.update_bias(layer, w13_bias, w2_bias)
 
         print(f'w13_weight dtype before format cast: {layer.w13_weight.data.dtype}, shape: {layer.w13_weight.data.shape}')
-        layer.w13_weight.data = torch_npu.npu_format_cast(layer.w13_weight.data,29)
+        layer.w13_weight.data = torch_npu.npu_format_cast(layer.w13_weight.data.to(torch.float32),29)
         print(f'w13_weight dtype after format cast: {layer.w13_weight.data.dtype}, shape: {layer.w13_weight.data.shape}')
-        layer.w2_weight.data = torch_npu.npu_format_cast(layer.w2_weight.data,29)
+        print(f'w2_weight dtype before format cast: {layer.w2_weight.data.dtype}, shape: {layer.w2_weight.data.shape}')
+        layer.w2_weight.data = torch_npu.npu_format_cast(layer.w2_weight.data.to(torch.float32),29)
+        print(f'w2_weight dtype after format cast: {layer.w2_weight.data.dtype}, shape: {layer.w2_weight.data.shape}')
 
         if self.dynamic_eplb:
             layer.w13_weight_list = [weight.clone() for weight in layer.w13_weight.data.unbind(dim=0)]
@@ -585,4 +587,6 @@ class AscendW4A8DynamicFusedMoEMethod(AscendMoEScheme):
             print(f'w13_weight dtype before packing: {layer.w13_weight.data.dtype}, shape: {layer.w13_weight.data.shape}')
             layer.w13_weight.data = self.pack_to_int32(layer.w13_weight.data)
             print(f'w13_weight dtype after packing: {layer.w13_weight.data.dtype}, shape: {layer.w13_weight.data.shape}')
+            print(f'w2_weight dtype before packing: {layer.w2_weight.data.dtype}, shape: {layer.w2_weight.data.shape}')
             layer.w2_weight.data = self.pack_to_int32(layer.w2_weight.data)
+            print(f'w2_weight dtype after packing: {layer.w2_weight.data.dtype}, shape: {layer.w2_weight.data.shape}')
