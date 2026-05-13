@@ -468,17 +468,21 @@ class AscendW4A8DynamicFusedMoEMethod(AscendMoEScheme):
             layer.register_parameter("w2_scale_bias", w2_scale_bias)
 
     def pack_to_int32(self, weight: torch.Tensor):
-        if self.new_quant_version:
-            # pack 4 int8(int4*2) to int32, because in pytorch, we need to use int32 to represent int4
-            assert weight.shape[-1] % 4 == 0, "the last dim of weight needs to be divided by 4"
-            print(f"new quantization version, original shape: {weight.shape}")
-            return weight.view(torch.int32).contiguous()
-            print(f'Finished packing weight, new shape: {weight.shape}')
-        else:
-            print(f'old quantization version, original shape: {weight.shape}')
-            return torch_npu.npu_quantize(
-                weight.to(torch.float32), torch.tensor([1.0]).npu(), None, torch.quint4x2, -1, False
+        print(f'quantize quantization version, original shape: {weight.shape}')
+        return torch_npu.npu_quantize(
+                weight, torch.tensor([1.0]).npu(), None, torch.quint4x2, -1, False
             )
+        # if self.new_quant_version:
+        #     # pack 4 int8(int4*2) to int32, because in pytorch, we need to use int32 to represent int4
+        #     assert weight.shape[-1] % 4 == 0, "the last dim of weight needs to be divided by 4"
+        #     print(f"new quantization version, original shape: {weight.shape}")
+        #     return weight.view(torch.int32).contiguous()
+        #     print(f'Finished packing weight, new shape: {weight.shape}')
+        # else:
+        #     print(f'old quantization version, original shape: {weight.shape}')
+        #     return torch_npu.npu_quantize(
+        #         weight.to(torch.float32), torch.tensor([1.0]).npu(), None, torch.quint4x2, -1, False
+        #     )
 
     def process_weights_after_loading(self, layer):
         if self.quant_method == COMPRESSED_TENSORS_METHOD:
@@ -558,8 +562,8 @@ class AscendW4A8DynamicFusedMoEMethod(AscendMoEScheme):
 
         self.update_bias(layer, w13_bias, w2_bias)
 
-        layer.w13_weight.data = maybe_trans_nz(layer.w13_weight.data)
-        layer.w2_weight.data = maybe_trans_nz(layer.w2_weight.data)
+        layer.w13_weight.data = maybe_trans_nz(layer.w13_weight.data.to(torch.float32))
+        layer.w2_weight.data = maybe_trans_nz(layer.w2_weight.data.to(torch.float32))
 
         if self.dynamic_eplb:
             layer.w13_weight_list = [weight.clone() for weight in layer.w13_weight.data.unbind(dim=0)]
