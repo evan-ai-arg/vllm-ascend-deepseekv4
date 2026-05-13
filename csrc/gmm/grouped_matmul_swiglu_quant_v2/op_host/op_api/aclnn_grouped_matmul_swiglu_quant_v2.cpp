@@ -46,22 +46,8 @@ static const char *DebugBool(bool value)
 
 static void DebugTensorMeta(const char *name, const aclTensor *tensor)
 {
-    if (tensor == nullptr) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] %s: nullptr", name);
-        return;
-    }
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "[gmm_v2_host] %s: view_shape=%s, storage_shape=%s, view_strides=%s, view_format=%s, "
-            "storage_format=%s, dtype=%s, view_offset=%lu, is_empty=%s",
-            name,
-            op::ToString(tensor->GetViewShape()).GetString(),
-            op::ToString(tensor->GetStorageShape()).GetString(),
-            op::ToString(tensor->GetViewStrides()).GetString(),
-            op::ToString(tensor->GetViewFormat()).GetString(),
-            op::ToString(tensor->GetStorageFormat()).GetString(),
-            op::ToString(tensor->GetDataType()).GetString(),
-            static_cast<unsigned long>(tensor->GetViewOffset()),
-            DebugBool(tensor->IsEmpty()));
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] %s=%s", name,
+            tensor == nullptr ? "nullptr" : "present");
 }
 
 static void DebugTensorListMeta(const char *name, const aclTensorList *tensors)
@@ -72,26 +58,6 @@ static void DebugTensorListMeta(const char *name, const aclTensorList *tensors)
     }
     OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] %s: len=%lu", name,
             static_cast<unsigned long>(tensors->Size()));
-    for (size_t i = 0; i < tensors->Size(); ++i) {
-        const aclTensor *tensor = (*tensors)[i];
-        if (tensor == nullptr) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] %s[%lu]: nullptr", name,
-                    static_cast<unsigned long>(i));
-            continue;
-        }
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "[gmm_v2_host] %s[%lu]: view_shape=%s, storage_shape=%s, view_strides=%s, view_format=%s, "
-                "storage_format=%s, dtype=%s, view_offset=%lu, is_empty=%s",
-                name, static_cast<unsigned long>(i),
-                op::ToString(tensor->GetViewShape()).GetString(),
-                op::ToString(tensor->GetStorageShape()).GetString(),
-                op::ToString(tensor->GetViewStrides()).GetString(),
-                op::ToString(tensor->GetViewFormat()).GetString(),
-                op::ToString(tensor->GetStorageFormat()).GetString(),
-                op::ToString(tensor->GetDataType()).GetString(),
-                static_cast<unsigned long>(tensor->GetViewOffset()),
-                DebugBool(tensor->IsEmpty()));
-    }
 }
 
 static aclnnStatus aclnnGroupedMatmulSwigluQuantGetWorkspaceSizeCommon(const char* interfaceName,
@@ -226,7 +192,9 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize(const aclTen
             static_cast<unsigned long>(wLength));
     if (wLength == 1) {
         // 单Tensor场景
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api before access weight[0]");
         auto w = (*weight)[0];
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api after access weight[0]");
         auto storgeShape = w->GetStorageShape();
         auto viewShape = w->GetViewShape();
         aclTensor *weightNZ = const_cast<aclTensor *>(w);
@@ -255,7 +223,11 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize(const aclTen
     } else {
         // 多Tensor场景
         for (size_t i = 0; i < wLength; i++) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api before access weight[%lu]",
+                    static_cast<unsigned long>(i));
             auto w = (*weight)[i];
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api after access weight[%lu]",
+                    static_cast<unsigned long>(i));
             auto storgeShape = w->GetStorageShape();
             auto viewShape = w->GetViewShape();
             aclTensor *weightNZ = const_cast<aclTensor *>(w);

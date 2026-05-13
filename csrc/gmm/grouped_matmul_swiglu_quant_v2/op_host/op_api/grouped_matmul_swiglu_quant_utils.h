@@ -187,22 +187,8 @@ protected:
 
     void DebugTensorMeta(const char *name, const aclTensor *tensor) const
     {
-        if (tensor == nullptr) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] %s: nullptr", name);
-            return;
-        }
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                "[gmm_v2_host] %s: view_shape=%s, storage_shape=%s, view_strides=%s, view_format=%s, "
-                "storage_format=%s, dtype=%s, view_offset=%lu, is_empty=%s",
-                name,
-                op::ToString(tensor->GetViewShape()).GetString(),
-                op::ToString(tensor->GetStorageShape()).GetString(),
-                op::ToString(tensor->GetViewStrides()).GetString(),
-                op::ToString(tensor->GetViewFormat()).GetString(),
-                op::ToString(tensor->GetStorageFormat()).GetString(),
-                op::ToString(tensor->GetDataType()).GetString(),
-                static_cast<unsigned long>(tensor->GetViewOffset()),
-                DebugBool(tensor->IsEmpty()));
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] %s=%s", name,
+                tensor == nullptr ? "nullptr" : "present");
     }
 
     void DebugTensorListMeta(const char *name, const aclTensorList *tensors) const
@@ -213,26 +199,6 @@ protected:
         }
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] %s: len=%lu", name,
                 static_cast<unsigned long>(tensors->Size()));
-        for (size_t i = 0; i < tensors->Size(); ++i) {
-            const aclTensor *tensor = (*tensors)[i];
-            if (tensor == nullptr) {
-                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] %s[%lu]: nullptr", name,
-                        static_cast<unsigned long>(i));
-                continue;
-            }
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                    "[gmm_v2_host] %s[%lu]: view_shape=%s, storage_shape=%s, view_strides=%s, view_format=%s, "
-                    "storage_format=%s, dtype=%s, view_offset=%lu, is_empty=%s",
-                    name, static_cast<unsigned long>(i),
-                    op::ToString(tensor->GetViewShape()).GetString(),
-                    op::ToString(tensor->GetStorageShape()).GetString(),
-                    op::ToString(tensor->GetViewStrides()).GetString(),
-                    op::ToString(tensor->GetViewFormat()).GetString(),
-                    op::ToString(tensor->GetStorageFormat()).GetString(),
-                    op::ToString(tensor->GetDataType()).GetString(),
-                    static_cast<unsigned long>(tensor->GetViewOffset()),
-                    DebugBool(tensor->IsEmpty()));
-        }
     }
 
     void DebugHostState(const char *stage) const
@@ -240,21 +206,15 @@ protected:
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                 "[gmm_v2_host] ===== %s ===== interface=%s dequant_mode=%ld dequant_dtype=%ld quant_mode=%ld "
                 "quant_dtype=%ld transpose_weight=%s group_list_type=%ld swiglu_limit=%f is_a8w4=%s is_a4w4=%s "
-                "tuning_config_present=%s",
+                "tuning_config_present=%s weight_len=%lu weight_scale_len=%lu weight_assist_len=%lu",
                 stage, interfaceName_.c_str(), gmmDsqParams_.dequantMode, gmmDsqParams_.dequantDtype,
                 gmmDsqParams_.quantMode, gmmDsqParams_.quantDtype, DebugBool(gmmDsqParams_.transposeWeight),
                 gmmDsqParams_.groupListType, gmmDsqParams_.swigluLimit, DebugBool(gmmDsqParams_.isA8W4),
-                DebugBool(gmmDsqParams_.isA4W4), DebugBool(gmmDsqParams_.tuningConfig != nullptr));
-        DebugTensorMeta("x", gmmDsqParams_.x);
-        DebugTensorListMeta("weight", gmmDsqParams_.weight);
-        DebugTensorListMeta("weight_scale", gmmDsqParams_.weightScale);
-        DebugTensorMeta("x_scale", gmmDsqParams_.xScale);
-        DebugTensorListMeta("weight_assist_matrix", gmmDsqParams_.weightAssistMatrix);
-        DebugTensorMeta("bias", gmmDsqParams_.bias);
-        DebugTensorMeta("smooth_scale", gmmDsqParams_.smoothScale);
-        DebugTensorMeta("group_list", gmmDsqParams_.groupList);
-        DebugTensorMeta("output", gmmDsqParams_.output);
-        DebugTensorMeta("output_scale", gmmDsqParams_.outputScale);
+                DebugBool(gmmDsqParams_.isA4W4), DebugBool(gmmDsqParams_.tuningConfig != nullptr),
+                gmmDsqParams_.weight == nullptr ? 0UL : static_cast<unsigned long>(gmmDsqParams_.weight->Size()),
+                gmmDsqParams_.weightScale == nullptr ? 0UL : static_cast<unsigned long>(gmmDsqParams_.weightScale->Size()),
+                gmmDsqParams_.weightAssistMatrix == nullptr ? 0UL :
+                    static_cast<unsigned long>(gmmDsqParams_.weightAssistMatrix->Size()));
     }
 
     virtual bool CheckNotNull(void)
