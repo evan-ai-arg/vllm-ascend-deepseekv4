@@ -89,10 +89,6 @@ std::tuple<at::Tensor, at::Tensor> grouped_matmul_swiglu_quant_v2(
     int n = weight_scale[0].sizes().back();
     int m = x_size[0];
     int k = x_size[1];
-    bool is_a8w4 = x.dtype() == at::kChar && weight[0].dtype() == at::kInt;
-    if (is_a8w4) {
-        n *= INT4_NUMS_IN_INT32;
-    }
 
     at::Tensor output =  at::empty({m, n/2}, x.options().dtype(at::kChar));
     at::Tensor output_scale =  at::empty({m}, x.options().dtype(at::kFloat));
