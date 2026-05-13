@@ -468,20 +468,14 @@ class AscendW4A8DynamicFusedMoEMethod(AscendMoEScheme):
             layer.register_parameter("w2_scale_bias", w2_scale_bias)
 
     def pack_to_int32(self, weight: torch.Tensor):
-        return torch_npu.npu_quantize(
-                weight, torch.tensor([1.0]).npu(), None, torch.quint4x2, -1, False
+        if self.new_quant_version:
+            # pack 4 int8(int4*2) to int32, because in pytorch, we need to use int32 to represent int4
+            assert weight.shape[-1] % 4 == 0, "the last dim of weight needs to be divided by 4"
+            return weight.view(torch.int32).contiguous()
+        else:
+            return torch_npu.npu_quantize(
+                weight.to(torch.float32), torch.tensor([1.0]).npu(), None, torch.quint4x2, -1, False
             )
-        # if self.new_quant_version:
-        #     # pack 4 int8(int4*2) to int32, because in pytorch, we need to use int32 to represent int4
-        #     assert weight.shape[-1] % 4 == 0, "the last dim of weight needs to be divided by 4"
-        #     print(f"new quantization version, original shape: {weight.shape}")
-        #     return weight.view(torch.int32).contiguous()
-        #     print(f'Finished packing weight, new shape: {weight.shape}')
-        # else:
-        #     print(f'old quantization version, original shape: {weight.shape}')
-        #     return torch_npu.npu_quantize(
-        #         weight.to(torch.float32), torch.tensor([1.0]).npu(), None, torch.quint4x2, -1, False
-        #     )
 
     def process_weights_after_loading(self, layer):
         if self.quant_method == COMPRESSED_TENSORS_METHOD:
@@ -562,9 +556,9 @@ class AscendW4A8DynamicFusedMoEMethod(AscendMoEScheme):
         self.update_bias(layer, w13_bias, w2_bias)
 
         print(f'w13_weight dtype before format cast: {layer.w13_weight.data.dtype}, shape: {layer.w13_weight.data.shape}')
-        layer.w13_weight.data = torch_npu.npu_format_cast(layer.w13_weight.data.to(torch.float32),29)
+        layer.w13_weight.data = torch_npu.npu_format_cast(layer.w13_weight.data,29)
         print(f'w13_weight dtype after format cast: {layer.w13_weight.data.dtype}, shape: {layer.w13_weight.data.shape}')
-        layer.w2_weight.data = torch_npu.npu_format_cast(layer.w2_weight.data.to(torch.float32),29)
+        layer.w2_weight.data = torch_npu.npu_format_cast(layer.w2_weight.data,29)
 
         if self.dynamic_eplb:
             layer.w13_weight_list = [weight.clone() for weight in layer.w13_weight.data.unbind(dim=0)]
