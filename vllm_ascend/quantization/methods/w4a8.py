@@ -44,6 +44,7 @@ class AscendW4A8DynamicLinearMethod(AscendLinearScheme):
         self.group_size = vllm_config.quant_config.quant_description.get("group_size", 256)
         quant_version = vllm_config.quant_config.quant_description.get("version", "0")
         self.new_quant_version = quant_version == "1.0.0"
+        print(f'new_quant_version: {self.new_quant_version}')
 
         from vllm.distributed import get_tensor_model_parallel_world_size
 
@@ -470,8 +471,11 @@ class AscendW4A8DynamicFusedMoEMethod(AscendMoEScheme):
         if self.new_quant_version:
             # pack 4 int8(int4*2) to int32, because in pytorch, we need to use int32 to represent int4
             assert weight.shape[-1] % 4 == 0, "the last dim of weight needs to be divided by 4"
+            print(f"new quantization version, original shape: {weight.shape}")
             return weight.view(torch.int32).contiguous()
+            print(f'Finished packing weight, new shape: {weight.shape}')
         else:
+            print(f'old quantization version, original shape: {weight.shape}')
             return torch_npu.npu_quantize(
                 weight.to(torch.float32), torch.tensor([1.0]).npu(), None, torch.quint4x2, -1, False
             )

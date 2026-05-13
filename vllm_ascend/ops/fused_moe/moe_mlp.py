@@ -38,6 +38,22 @@ def _custom_gmm_swiglu_enabled(fusion, dynamic_eplb):
     return fusion and dynamic_eplb and enable_custom_op()
 
 
+def _print_gmm_v2_arg(name: str, value: object) -> None:
+    if isinstance(value, torch.Tensor):
+        try:
+            npu_format = torch_npu.get_npu_format(value)
+        except Exception as err:
+            npu_format = f"unavailable({type(err).__name__})"
+        print(f"{name}: shape={tuple(value.shape)}, dtype={value.dtype}, npu_format={npu_format}")
+        return
+    if isinstance(value, (list, tuple)):
+        print(f"{name}: TensorList len={len(value)}")
+        for idx, item in enumerate(value):
+            _print_gmm_v2_arg(f"{name}[{idx}]", item)
+        return
+    print(f"{name}: {value}")
+
+
 def cumsum_group_list(
     group_list: torch.Tensor, src_list_type: int, dst_list_type: int, active_num: int = 0, expert_num: int = 0
 ) -> torch.Tensor:
@@ -250,15 +266,27 @@ def quant_apply_mlp(
             # TODO w4a8 scene: dynamic acquisition of dtype in the future
             _output_dtype = torch.bfloat16
 
-        if bias1 is not None and bias1[0].numel() > 0 and fusion and not dynamic_eplb and enable_custom_op():
+        if bias1 is not None and bias1[0].numel() > 0 and not dynamic_eplb and enable_custom_op():
+            weight_scale = [w1_scale[0].squeeze(1)]
+            group_list_v2 = cumsum_group_list(group_list, group_list_type, 0)
+            print("===== grouped_matmul_swiglu_quant_v2 inputs begin =====")
+            _print_gmm_v2_arg("x", hidden_states)
+            _print_gmm_v2_arg("weight", w1)
+            _print_gmm_v2_arg("weight_scale", weight_scale)
+            _print_gmm_v2_arg("x_scale", pertoken_scale)
+            _print_gmm_v2_arg("group_list", group_list_v2)
+            _print_gmm_v2_arg("weight_assist_matrix", bias1)
+            _print_gmm_v2_arg("dequant_mode", 0)
+            _print_gmm_v2_arg("swiglu_limit", swiglu_limit)
+            print("===== grouped_matmul_swiglu_quant_v2 inputs end =====")
             hidden_states, swiglu_out_scale = torch.ops._C_ascend.grouped_matmul_swiglu_quant_v2(
                 x=hidden_states,
                 weight=w1,
-                weight_scale=w1_scale,
+                weight_scale=weight_scale,
                 x_scale=pertoken_scale,
-                group_list=cumsum_group_list(group_list, group_list_type, 0),
+                group_list=group_list_v2,
                 weight_assist_matrix=bias1,
-                dequant_mode=1,
+                dequant_mode=0,
                 swiglu_limit=swiglu_limit,
             )
             if quantized_hidden_states is not None:

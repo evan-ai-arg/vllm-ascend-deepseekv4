@@ -15,7 +15,56 @@
  */
 #ifndef GROUPED_MATMUL_SWIGLU_QUANT_V2_TORCH_ADPT_H
 #define GROUPED_MATMUL_SWIGLU_QUANT_V2_TORCH_ADPT_H
+
+#include <iostream>
+
 namespace vllm_ascend {
+
+static void PrintGmmV2Shape(at::IntArrayRef shape)
+{
+    std::cout << "(";
+    for (size_t i = 0; i < shape.size(); ++i) {
+        if (i != 0) {
+            std::cout << ", ";
+        }
+        std::cout << shape[i];
+    }
+    std::cout << ")";
+}
+
+static void PrintGmmV2StorageShape(const c10::SmallVector<int64_t, 5> &shape)
+{
+    std::cout << "(";
+    for (size_t i = 0; i < shape.size(); ++i) {
+        if (i != 0) {
+            std::cout << ", ";
+        }
+        std::cout << shape[i];
+    }
+    std::cout << ")";
+}
+
+static void PrintGmmV2WeightLayout(const at::TensorList &weight)
+{
+    std::cout << "===== gmm_v2_adpt weight begin =====" << std::endl;
+    std::cout << "[gmm_v2_adpt] weight len=" << weight.size() << std::endl;
+    for (size_t i = 0; i < weight.size(); ++i) {
+        const auto &tensor = weight[i];
+        std::cout << "[gmm_v2_adpt] weight[" << i << "]: view_shape=";
+        PrintGmmV2Shape(tensor.sizes());
+        if (tensor.is_privateuseone()) {
+            const auto &desc = NPUBridge::GetNpuStorageImplDesc(tensor);
+            std::cout << ", storage_shape=";
+            PrintGmmV2StorageShape(desc.storage_sizes_);
+            std::cout << ", storage_format=" << desc.npu_format_;
+        } else {
+            std::cout << ", storage_shape=(" << tensor.storage().nbytes() / tensor.itemsize()
+                      << "), storage_format=base";
+        }
+        std::cout << std::endl;
+    }
+    std::cout << "===== gmm_v2_adpt weight end =====" << std::endl;
+}
 
 std::tuple<at::Tensor, at::Tensor> grouped_matmul_swiglu_quant_v2(
     const at::Tensor & x,
@@ -50,6 +99,7 @@ std::tuple<at::Tensor, at::Tensor> grouped_matmul_swiglu_quant_v2(
     auto smooth_scale_real = smooth_scale.value_or(at::Tensor());
     double swiglu_limit_f = static_cast<double>(swiglu_limit);
     auto ws=weight[0].sizes();
+    PrintGmmV2WeightLayout(weight);
     EXEC_NPU_CMD(
         aclnnGroupedMatmulSwigluQuantWeightNzV2,
         x,
