@@ -91,11 +91,14 @@ static aclnnStatus aclnnGroupedMatmulSwigluQuantGetWorkspaceSizeCommon(const cha
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] handler selected for npu_arch=%d",
                 static_cast<int>(npuArch));
         handler->Initialize(interfaceName, params, workspaceSize, executor);
-        return handler->Process();
+        auto ret = handler->Process();
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] GetWorkspaceSizeCommon return %d", ret);
+        return ret;
     } else {
          OP_LOGE(ACLNN_ERR_PARAM_INVALID, "interfaceName failed: the soc verison is not support");
     }
 
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] GetWorkspaceSizeCommon return ACLNN_ERR_PARAM_INVALID");
     return ACLNN_ERR_PARAM_INVALID;
 }
 
@@ -151,7 +154,9 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantV2GetWorkspaceSize(const aclTensor *x,
             "[gmm_v2_host] api params built is_a8w4=%s is_a4w4=%s quant_dtype=%ld",
             DebugBool(params.isA8W4), DebugBool(params.isA4W4), params.quantDtype);
     // 调用公共接口
-    return aclnnGroupedMatmulSwigluQuantGetWorkspaceSizeCommon(__FUNCTION__, params, workspaceSize, executor);
+    auto ret = aclnnGroupedMatmulSwigluQuantGetWorkspaceSizeCommon(__FUNCTION__, params, workspaceSize, executor);
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] aclnnGroupedMatmulSwigluQuantV2GetWorkspaceSize return %d", ret);
+    return ret;
 }
 
 aclnnStatus aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize(const aclTensor *x,
@@ -270,7 +275,10 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize(const aclTen
             "[gmm_v2_host] weight_nz_api params built is_a8w4=%s is_a4w4=%s quant_dtype=%ld",
             DebugBool(params.isA8W4), DebugBool(params.isA4W4), params.quantDtype);
     // 调用公共接口
-    return aclnnGroupedMatmulSwigluQuantGetWorkspaceSizeCommon(__FUNCTION__, params, workspaceSize, executor);
+    auto ret = aclnnGroupedMatmulSwigluQuantGetWorkspaceSizeCommon(__FUNCTION__, params, workspaceSize, executor);
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+            "[gmm_v2_host] aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize return %d", ret);
+    return ret;
 }
 
 aclnnStatus aclnnGroupedMatmulSwigluQuantV2(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor,
@@ -282,6 +290,7 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantV2(void *workspace, uint64_t workspaceS
             static_cast<unsigned long>(workspaceSize));
     CHECK_COND(CommonOpExecutorRun(workspace, workspaceSize, executor, stream) == ACLNN_SUCCESS, ACLNN_ERR_INNER,
                "This is an error in GroupedMatmulSwigluQuantV2 launch aicore");
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] aclnnGroupedMatmulSwigluQuantV2 return success");
     return ACLNN_SUCCESS;
 }
 
@@ -294,6 +303,7 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantWeightNzV2(void *workspace, uint64_t wo
             static_cast<unsigned long>(workspaceSize));
     CHECK_COND(CommonOpExecutorRun(workspace, workspaceSize, executor, stream) == ACLNN_SUCCESS, ACLNN_ERR_INNER,
                "This is an error in GroupedMatmulSwigluQuantWeightNzV2 launch aicore");
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] aclnnGroupedMatmulSwigluQuantWeightNzV2 return success");
     return ACLNN_SUCCESS;
 }
 

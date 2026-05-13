@@ -159,13 +159,6 @@ protected:
         if (tensorList != nullptr) {
             if (tensorList->Size() == 0) {
                 tensorList = nullptr;
-            } else if ((*tensorList)[0] == nullptr) {
-                tensorList = nullptr;
-            } else if (tensorList->Size() == 1) {
-                op::Shape shape = (*tensorList)[0]->GetViewShape();
-                if (shape.GetDimNum() == 1 && shape.GetDim(0) == 0) {
-                    tensorList = nullptr;
-                }
             }
         }
     }

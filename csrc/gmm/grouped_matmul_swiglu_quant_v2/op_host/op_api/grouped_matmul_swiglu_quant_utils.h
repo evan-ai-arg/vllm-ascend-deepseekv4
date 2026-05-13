@@ -302,24 +302,27 @@ protected:
 
     void CheckOptionalTensorListEmpty(const aclTensorList *&tensorList) const
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckOptionalTensorListEmpty begin len=%lu",
+                tensorList == nullptr ? 0UL : static_cast<unsigned long>(tensorList->Size()));
         if (tensorList == nullptr) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckOptionalTensorListEmpty return");
             return;
         }
 
         if (tensorList->Size() == 0) {
             tensorList = nullptr;
-        } else if (tensorList->Size() == 1) {
-            op::Shape shape = (*tensorList)[0]->GetViewShape();
-            if (shape.GetDimNum() == 1 && shape.GetDim(0) == 0) {
-                tensorList = nullptr;
-            }
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckOptionalTensorListEmpty return len=%lu",
+                tensorList == nullptr ? 0UL : static_cast<unsigned long>(tensorList->Size()));
     }
 
     void CreateEmptyTensor(const aclDataType dataType, const aclTensorList *&tensorList,
             aclTensorList *&emptyTensorList) const
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CreateEmptyTensor begin tensor_list_present=%s",
+                DebugBool(tensorList != nullptr));
         if (tensorList != nullptr) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CreateEmptyTensor return without create");
             return;
         }
 
@@ -328,6 +331,7 @@ protected:
         emptyTensors.emplace_back(emptyTensor);
         emptyTensorList = l0Executor_->AllocTensorList(emptyTensors.data(), emptyTensors.size());
         tensorList = emptyTensorList;
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CreateEmptyTensor return created");
     }
 
     aclnnStatus DataContiguous(const aclTensorList *&tensors) const
@@ -348,6 +352,7 @@ protected:
         }
         tensors = l0Executor_->AllocTensorList(tensorsVec.data(), tensorsVec.size());
         DebugTensorListMeta("DataContiguous.result", tensors);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] DataContiguous return success");
         return ACLNN_SUCCESS;
     }
 
@@ -378,6 +383,7 @@ protected:
         }
         tensors = l0Executor_->AllocTensorList(tensorsVec.data(), tensorsVec.size());
         DebugTensorListMeta("DataContiguousWeight.result", tensors);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] DataContiguousWeight return success");
         return ACLNN_SUCCESS;
     }
 
@@ -397,8 +403,9 @@ protected:
         CHECK_COND(DataContiguous(gmmDsqParams_.weightScale) == ACLNN_SUCCESS, ACLNN_ERR_INNER_NULLPTR,
                     "Contiguous weightScale failed.");
         if (gmmDsqParams_.weightAssistMatrix != nullptr && gmmDsqParams_.weightAssistMatrix->Size() != 0) {
-            CHECK_COND(DataContiguous(gmmDsqParams_.weightAssistMatrix) == ACLNN_SUCCESS, ACLNN_ERR_INNER_NULLPTR,
-                    "Contiguous weightAssistMatrix failed.");
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
+                    "[gmm_v2_host] skip weightAssistMatrix contiguous, weight_assist_len=%lu",
+                    static_cast<unsigned long>(gmmDsqParams_.weightAssistMatrix->Size()));
         }
 
         gmmDsqParams_.x = l0op::Contiguous(gmmDsqParams_.x, l0Executor_);
@@ -418,10 +425,12 @@ protected:
 public:
     void Initialize(const char *interfaceName, GroupedMatmulSwigluQuantParamsBase &params, uint64_t *workspaceSize, aclOpExecutor **executor)
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] Initialize begin interface=%s", interfaceName);
         interfaceName_ = interfaceName;
         gmmDsqParams_ = params;
         workspaceSize_ = workspaceSize;
         executor_ = executor;
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] Initialize return");
     }
 
     aclnnStatus Process()

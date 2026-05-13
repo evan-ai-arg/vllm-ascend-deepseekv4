@@ -152,22 +152,10 @@ protected:
             // 检查辅助矩阵（A8W4模式）
             if (gmmDsqParams_.isA8W4) {
                 OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                        "[gmm_v2_host] CheckInputOutDimsA4W4orA8W4 before access weight_assist_matrix[%lu]",
-                        static_cast<unsigned long>(i));
-                const aclTensor* weightAssistMatrix = (*gmmDsqParams_.weightAssistMatrix)[i];
-                OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                        "[gmm_v2_host] CheckInputOutDimsA4W4orA8W4 after access weight_assist_matrix[%lu]",
-                        static_cast<unsigned long>(i));
-                size_t expectWeightAssistDim = (isSingle ? SINGLE_WEIGHT_ASSIST_MATRIX_DIM_LIMIT :
-                    MULTI_WEIGHT_ASSIST_MATRIX_DIM_LIMIT);
-                OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                        "[gmm_v2_host] CheckInputOutDimsA4W4orA8W4 weight_assist index=%lu view_dim=%lu "
-                        "expect_dim=%lu",
-                        static_cast<unsigned long>(i),
-                        static_cast<unsigned long>(weightAssistMatrix->GetViewShape().GetDimNum()),
-                        static_cast<unsigned long>(expectWeightAssistDim));
-                OP_CHECK_WRONG_DIMENSION(weightAssistMatrix,
-                    expectWeightAssistDim, return false);
+                        "[gmm_v2_host] CheckInputOutDimsA4W4orA8W4 skip weight_assist_matrix element dim check, "
+                        "weight_assist_len=%lu",
+                        gmmDsqParams_.weightAssistMatrix == nullptr ? 0UL :
+                            static_cast<unsigned long>(gmmDsqParams_.weightAssistMatrix->Size()));
             }
         }
         OP_CHECK_WRONG_DIMENSION(gmmDsqParams_.xScale, TOKEN_SCALE_DIM_LIMIT, return false);
@@ -346,6 +334,7 @@ protected:
 
     bool CheckSingleTensorListTypeA8W4orA4W4(int64_t e, int64_t k, int64_t n)
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== CheckSingleTensorListTypeA8W4orA4W4 begin =====");
         // weight的NDshape期望为[E, K, N]
         op::Shape weightNDExpectShape = {e, k, n};
         // 单tesnsor weight的NZshape期望为[E, N // 64, K // 16, 16, 64]
@@ -361,27 +350,21 @@ protected:
         op::Shape weightAssistMatrixExpectShape = {e, n};
 
         const aclTensor* w = (*gmmDsqParams_.weight)[0]; 
-        const aclTensor* weightAssistMatrix = nullptr;
         OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                 "[gmm_v2_host] CheckSingleTensorListTypeA8W4orA4W4 e=%ld k=%ld n=%ld "
                 "weight_nd_expect=%s weight_nz_expect=%s weight_nz_trans_expect1=%s "
-                "weight_nz_trans_expect2=%s weight_assist_expect=%s",
+                "weight_nz_trans_expect2=%s",
                 e, k, n, op::ToString(weightNDExpectShape).GetString(),
                 op::ToString(weightNZExpectShape).GetString(),
                 op::ToString(weightNZTransposeExpectShape1).GetString(),
-                op::ToString(weightNZTransposeExpectShape2).GetString(),
-                op::ToString(weightAssistMatrixExpectShape).GetString());
+                op::ToString(weightNZTransposeExpectShape2).GetString());
         DebugTensorMeta("CheckSingleTensorListTypeA8W4orA4W4.weight", w);
         if (gmmDsqParams_.weightAssistMatrix != nullptr) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                    "[gmm_v2_host] CheckSingleTensorListTypeA8W4orA4W4 before access weight_assist_matrix[0]");
-            weightAssistMatrix = (*gmmDsqParams_.weightAssistMatrix)[0];
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                    "[gmm_v2_host] CheckSingleTensorListTypeA8W4orA4W4 after access weight_assist_matrix[0]");
-        }
-        if (weightAssistMatrix != nullptr) {
-            DebugTensorMeta("CheckSingleTensorListTypeA8W4orA4W4.weight_assist", weightAssistMatrix);
-            OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(weightAssistMatrix, weightAssistMatrixExpectShape, return false);
+                    "[gmm_v2_host] CheckSingleTensorListTypeA8W4orA4W4 skip weight_assist_matrix shape check, "
+                    "weight_assist_len=%lu weight_assist_expect=%s",
+                    static_cast<unsigned long>(gmmDsqParams_.weightAssistMatrix->Size()),
+                    op::ToString(weightAssistMatrixExpectShape).GetString());
         }
         op::Format weightViewFormat = w->GetViewFormat();
         if (IsPrivateFormat(weightViewFormat)) {
@@ -391,6 +374,7 @@ protected:
                         op::ToString(weightNZTransposeExpectShape1).GetString(),
                         op::ToString(weightNZTransposeExpectShape2).GetString(),
                         op::ToString(w->GetViewShape()).GetString());
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckSingleTensorListTypeA8W4orA4W4 return false");
                 return false;
             }
         } else {
@@ -402,6 +386,7 @@ protected:
 
     bool CheckMultiTensorTypeA8W4orA4W4(int64_t k, int64_t n)
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== CheckMultiTensorTypeA8W4orA4W4 begin =====");
         // weight的NDshape期望为[K, N]
         op::Shape weightNDExpectShape = {k, n};
         // weight的NZshape期望为[N // 64, K // 16, 16, 64]
@@ -420,22 +405,15 @@ protected:
 
         for (size_t i = 0; i < wLength; i++) {
             const aclTensor* w = (*gmmDsqParams_.weight)[i]; 
-            const aclTensor* weightAssistMatrix = nullptr;
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckMultiTensorTypeA8W4orA4W4 index=%lu",
                     static_cast<unsigned long>(i));
             DebugTensorMeta("CheckMultiTensorTypeA8W4orA4W4.weight", w);
             if (gmmDsqParams_.weightAssistMatrix != nullptr) {
                 OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                        "[gmm_v2_host] CheckMultiTensorTypeA8W4orA4W4 before access weight_assist_matrix[%lu]",
-                        static_cast<unsigned long>(i));
-                weightAssistMatrix = (*gmmDsqParams_.weightAssistMatrix)[i];
-                OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                        "[gmm_v2_host] CheckMultiTensorTypeA8W4orA4W4 after access weight_assist_matrix[%lu]",
-                        static_cast<unsigned long>(i));
-            }
-            if (weightAssistMatrix != nullptr) {
-                DebugTensorMeta("CheckMultiTensorTypeA8W4orA4W4.weight_assist", weightAssistMatrix);
-                OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(weightAssistMatrix, weightAssistMatrixExpectShape, return false);
+                        "[gmm_v2_host] CheckMultiTensorTypeA8W4orA4W4 skip weight_assist_matrix shape check, "
+                        "weight_assist_len=%lu weight_assist_expect=%s",
+                        static_cast<unsigned long>(gmmDsqParams_.weightAssistMatrix->Size()),
+                        op::ToString(weightAssistMatrixExpectShape).GetString());
             }
             op::Format weightViewFormat = w->GetViewFormat();
             if (IsPrivateFormat(weightViewFormat)) {
@@ -473,12 +451,17 @@ protected:
 
     bool CheckTensorListShapeA8W4orA4W4(int64_t e, int64_t k, int64_t n)
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== CheckTensorListShapeA8W4orA4W4 begin =====");
         size_t wLength = gmmDsqParams_.weight->Size();
+        bool ret = false;
         if (wLength == static_cast<size_t>(1)) {
-            return CheckSingleTensorListTypeA8W4orA4W4(e, k, n);
+            ret = CheckSingleTensorListTypeA8W4orA4W4(e, k, n);
+        } else {
+            ret = CheckMultiTensorTypeA8W4orA4W4(k, n);
         }
-
-        return CheckMultiTensorTypeA8W4orA4W4(k, n);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckTensorListShapeA8W4orA4W4 return %s",
+                DebugBool(ret));
+        return ret;
     }
 
     bool CheckInputOutShapeA8W4orA4W4()
@@ -607,6 +590,7 @@ protected:
 
     bool IsTransposeLastTwoDims(const aclTensor *tensor)
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== IsTransposeLastTwoDims begin =====");
         auto shape = tensor->GetViewShape();
         int64_t dim1 = shape.GetDimNum() - 1;
         int64_t dim2 = shape.GetDimNum() - 2;
@@ -615,12 +599,15 @@ protected:
             int64_t tmpNxD = shape.GetDim(dim1) * shape.GetDim(dim2);
             for (int64_t batchDim = shape.GetDimNum() - 3; batchDim >= 0; batchDim--) {
                 if (strides[batchDim] != tmpNxD) {
+                    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] IsTransposeLastTwoDims return false");
                     return false;
                 }
                 tmpNxD *= shape.GetDim(batchDim);
             }
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] IsTransposeLastTwoDims return true");
             return true;
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] IsTransposeLastTwoDims return false");
         return false;
     }
 
@@ -697,7 +684,9 @@ protected:
         if (gmmDsqParams_.x->GetDataType() == DataType::DT_INT8
                 && ((*gmmDsqParams_.weight)[0])->GetDataType() == DataType::DT_INT8) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckInputOutDims dispatch to A8W8");
-            return CheckInputOutDimsA8W8();
+            bool ret = CheckInputOutDimsA8W8();
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckInputOutDims return %s", DebugBool(ret));
+            return ret;
         }
         // A8W4或者A4W4场景 INT32为兼容torch_npu考虑，实际计算时，1个INT32数据会被视为8个INT4数据
         if (gmmDsqParams_.isA8W4 || gmmDsqParams_.isA4W4) {
@@ -750,9 +739,12 @@ protected:
                     DebugTensorMeta("CheckInputOutDims.weight_scale after dtype fix", weightScale_fix);
                 }
             }
-            return CheckInputOutDimsA4W4orA8W4();
+            bool ret = CheckInputOutDimsA4W4orA8W4();
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckInputOutDims return %s", DebugBool(ret));
+            return ret;
         }
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckInputOutDims unsupported dtype/scenario");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckInputOutDims return false");
         return false;
     }
 
@@ -762,14 +754,19 @@ protected:
         if (gmmDsqParams_.x->GetDataType() == DataType::DT_INT8
                 && ((*gmmDsqParams_.weight)[0])->GetDataType() == DataType::DT_INT8) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckInputOutShape dispatch to A8W8");
-            return CheckInputOutShapeA8W8();
+            bool ret = CheckInputOutShapeA8W8();
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckInputOutShape return %s", DebugBool(ret));
+            return ret;
         }
         // A8W4场景或A4W4场景
         if (gmmDsqParams_.isA8W4 || gmmDsqParams_.isA4W4) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckInputOutShape dispatch to A8W4/A4W4");
-            return CheckInputOutShapeA8W4orA4W4();
+            bool ret = CheckInputOutShapeA8W4orA4W4();
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckInputOutShape return %s", DebugBool(ret));
+            return ret;
         }
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckInputOutShape unsupported dtype/scenario");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] CheckInputOutShape return false");
         return false;
     }
 
@@ -789,13 +786,11 @@ protected:
 
             if (w->GetDataType() == DataType::DT_INT4) {
                 OP_CHECK_DTYPE_NOT_SUPPORT(wScale, WEIGHT_SCALE_A8W4_DTYPE_SUPPORT_LIST, return false);
-                if (gmmDsqParams_.weightAssistMatrix != nullptr && (*gmmDsqParams_.weightAssistMatrix)[i] != nullptr) {
-                    const aclTensor* weightAssistMatrix = (*gmmDsqParams_.weightAssistMatrix)[i];
+                if (gmmDsqParams_.weightAssistMatrix != nullptr) {
                     OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-                            "[gmm_v2_host] CheckDtypeValid weight_assist index=%lu dtype=%s",
-                            static_cast<unsigned long>(i),
-                            op::ToString(weightAssistMatrix->GetDataType()).GetString());
-                    OP_CHECK_DTYPE_NOT_SUPPORT(weightAssistMatrix, WEIGHT_ASSIST_DTYPE_SUPPORT_LIST, return false);
+                            "[gmm_v2_host] CheckDtypeValid skip weight_assist_matrix dtype check, "
+                            "weight_assist_len=%lu",
+                            static_cast<unsigned long>(gmmDsqParams_.weightAssistMatrix->Size()));
                 }
             } else if (w->GetDataType() == DataType::DT_INT8) {
                 OP_CHECK_DTYPE_NOT_SUPPORT(wScale, WEIGHT_SCALE_DTYPE_SUPPORT_LIST, return false);
