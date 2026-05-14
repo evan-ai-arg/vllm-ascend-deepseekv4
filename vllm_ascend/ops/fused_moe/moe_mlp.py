@@ -14,7 +14,7 @@
 # limitations under the License.
 # This file is a part of the vllm-ascend project.
 
-
+import os
 import torch
 import torch_npu
 from torch.nn.functional import pad
@@ -281,14 +281,14 @@ def quant_apply_mlp(
             print("===== grouped_matmul_swiglu_quant_v2 inputs end =====")
             print(f'---start dump tensor rank0----')
             torch.distributed.barrier()  # Ensure all ranks reach this point before any rank starts dumping tensors
-            if not os.path.exists('./debug_gmm_v2_{torch.distributed.get_rank()}'):
-                os.makedirs('./debug_gmm_v2')
-                torch.save(hidden_states,'./debug_gmm_v2/hidden_states.pt')
-                torch.save(w1,'./debug_gmm_v2/weight.pt')
-                torch.save(weight_scale,'./debug_gmm_v2/weight_scale.pt')
-                torch.save(pertoken_scale,'./debug_gmm_v2/x_scale.pt')
-                torch.save(group_list_v2,'./debug_gmm_v2/group_list.pt')
-                torch.save(bias1,'./debug_gmm_v2/weight_assist_matrix.pt')
+            if not os.path.exists(f'./debug_gmm_v2_{torch.distributed.get_rank()}'):
+                os.makedirs(f'./debug_gmm_v2_{torch.distributed.get_rank()}')
+                torch.save(hidden_states,f'./debug_gmm_v2_{torch.distributed.get_rank()}/hidden_states.pt')
+                torch.save(w1,f'./debug_gmm_v2_{torch.distributed.get_rank()}/weight.pt')
+                torch.save(weight_scale,f'./debug_gmm_v2_{torch.distributed.get_rank()}/weight_scale.pt')
+                torch.save(pertoken_scale,f'./debug_gmm_v2_{torch.distributed.get_rank()}/x_scale.pt')
+                torch.save(group_list_v2,f'./debug_gmm_v2_{torch.distributed.get_rank()}/group_list.pt')
+                torch.save(bias1,f'./debug_gmm_v2_{torch.distributed.get_rank()}/weight_assist_matrix.pt')
             torch.distributed.barrier()  # Ensure all ranks finish dumping tensors before any rank proceeds
             print(f'---end dump tensor rank0----')
             hidden_states, swiglu_out_scale = torch.ops._C_ascend.grouped_matmul_swiglu_quant_v2(
