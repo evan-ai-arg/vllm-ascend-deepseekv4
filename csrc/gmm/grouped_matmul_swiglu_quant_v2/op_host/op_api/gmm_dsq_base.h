@@ -616,10 +616,10 @@ protected:
                 && ((*gmmDsqParams_.weight)[0])->GetDataType() == DataType::DT_INT8) {
             return CheckInputOutShapeA8W8();
         }
-        // A8W4场景或A4W4场景
-        if (gmmDsqParams_.isA8W4 || gmmDsqParams_.isA4W4) {
-            return CheckInputOutShapeA8W4orA4W4();
-        }
+        // // A8W4场景或A4W4场景
+        // if (gmmDsqParams_.isA8W4 || gmmDsqParams_.isA4W4) {
+        //     return CheckInputOutShapeA8W4orA4W4();
+        // }
         return false;
     }
 
