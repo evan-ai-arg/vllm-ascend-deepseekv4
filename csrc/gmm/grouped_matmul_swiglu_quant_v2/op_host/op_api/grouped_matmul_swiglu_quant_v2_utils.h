@@ -159,13 +159,19 @@ protected:
         if (tensorList != nullptr) {
             if (tensorList->Size() == 0) {
                 tensorList = nullptr;
+            } else if ((*tensorList)[0] == nullptr) {
+                tensorList = nullptr;
+            } else if (tensorList->Size() == 1) {
+                op::Shape shape = (*tensorList)[0]->GetViewShape();
+                if (shape.GetDimNum() == 1 && shape.GetDim(0) == 0) {
+                    tensorList = nullptr;
+                }
             }
         }
     }
 
     bool CheckAttrs()
     {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== dav3510 CheckAttrs begin =====");
         CheckOptionalTensorListEmpty(gmmDsqParams_.weightAssistMatrix);
         if (gmmDsqParams_.tuningConfig != nullptr && gmmDsqParams_.tuningConfig->Size() == 0) {
             gmmDsqParams_.tuningConfig = nullptr;
@@ -211,7 +217,6 @@ protected:
                     gmmDsqParams_.dequantDtype);
             return false;
         }
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckAttrs success");
         return true;
     }
 
@@ -232,7 +237,6 @@ protected:
 
         if (transposeWeightScale && transposeWeight) {
             gmmDsqParams_.transposeWeight = true;
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckMXTranspose create transposed views");
             auto uniqueExecutor = CREATE_EXECUTOR();
             CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
             aclOpExecutor *executorPtr = uniqueExecutor.get();
@@ -257,7 +261,6 @@ protected:
                     transposeX ? "true" : "false", transposeXScale ? "true" : "false");
             return false;
         }
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckMXTranspose success");
         return true;
     }
 
@@ -268,7 +271,6 @@ protected:
 
         if (transposeWeight) {
             gmmDsqParams_.transposeWeight = true;
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckPertokenTranspose create transposed view");
             auto uniqueExecutor = CREATE_EXECUTOR();
             CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
             aclOpExecutor *executorPtr = uniqueExecutor.get();
@@ -288,7 +290,6 @@ protected:
                     transposeX ? "true" : "false");
             return false;
         }
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckPertokenTranspose success");
         return true;
     }
 
@@ -300,7 +301,6 @@ protected:
         int64_t n = gmmDsqParams_.transposeWeight ? ((*gmmDsqParams_.weight)[0])->GetViewShape().GetDim(1) :
                                                     ((*gmmDsqParams_.weight)[0])->GetViewShape().GetDim(2);
         int64_t e = ((*gmmDsqParams_.weight)[0])->GetViewShape().GetDim(0); // 从weight的第0维获取e
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== dav3510 CheckMXShape begin =====");
 
         // x的shape期望为[M, K]
         op::Shape xExpectShape = {m, k};
@@ -349,7 +349,6 @@ protected:
                     "Length of 'groupList' should be equal to the number of experts in weight.");
             return false;
         }
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckMXShape success");
         return true;
     }
 
@@ -361,7 +360,6 @@ protected:
         int64_t n = gmmDsqParams_.transposeWeight ? ((*gmmDsqParams_.weight)[0])->GetViewShape().GetDim(1) :
                                                     ((*gmmDsqParams_.weight)[0])->GetViewShape().GetDim(2);
         int64_t e = ((*gmmDsqParams_.weight)[0])->GetViewShape().GetDim(0); // 从weight的第0维获取e
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== dav3510 CheckPertokenShape begin =====");
 
         // x的shape期望为[M, K]
         op::Shape xExpectShape = {m, k};
@@ -388,7 +386,6 @@ protected:
         OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(weightScale, weightScaleExpectShape, return false);
         OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(output, outputExpectShape, return false);
         OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(outputScale, outputScaleExpectShape, return false);
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckPertokenShape success");
         return true;
     }
 
@@ -515,7 +512,6 @@ and greater or equal to 4, but actual value is %lu.",
 
     bool CheckEmptyTensor() override
     {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== dav3510 CheckEmptyTensor begin =====");
         if (gmmDsqParams_.x->GetViewShape().GetDim(1) <= 0) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
                     "When the M value is not 0, the K value in x should be positive, but actual value is %ld",
@@ -529,23 +525,19 @@ and greater or equal to 4, but actual value is %lu.",
                     ((*gmmDsqParams_.weight)[0])->GetViewShape().GetDim(weightKIndex));
             return false;
         }
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckEmptyTensor success");
         return true;
     }
 
     bool CheckInputOutDims() override
     {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== dav3510 CheckInputOutDims begin =====");
         if (!CheckAttrs()) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "CheckAttrs failed.");
             return false;
         }
 
         if (gmmDsqParams_.quantMode == QUNAT_MODE_MX) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckInputOutDims dispatch to MX");
             return CheckInputOutDimsForMX();
         } else if (gmmDsqParams_.quantMode == QUNAT_MODE_PERTOKEN) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckInputOutDims dispatch to pertoken");
             return CheckInputOutDimsForPertoken();
         } else {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
@@ -558,7 +550,6 @@ and greater or equal to 4, but actual value is %lu.",
 
     bool CheckInputOutDimsForMX()
     {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== dav3510 CheckInputOutDimsForMX begin =====");
         auto xDimNumber = gmmDsqParams_.x->GetViewShape().GetDimNum();
         auto xScaleDimNumber = gmmDsqParams_.xScale->GetViewShape().GetDimNum();
         auto outputDimNumber = gmmDsqParams_.output->GetViewShape().GetDimNum();
@@ -604,12 +595,10 @@ and greater or equal to 4, but actual value is %lu.",
                     weightDimNumber);
             return false;
         }
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckInputOutDimsForMX success");
         return true;
     }
     bool CheckInputOutDimsForPertoken()
     {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== dav3510 CheckInputOutDimsForPertoken begin =====");
         auto xDimNumber = gmmDsqParams_.x->GetViewShape().GetDimNum();
         auto xScaleDimNumber = gmmDsqParams_.xScale->GetViewShape().GetDimNum();
         auto outputDimNumber = gmmDsqParams_.output->GetViewShape().GetDimNum();
@@ -655,13 +644,11 @@ and greater or equal to 4, but actual value is %lu.",
                     weightDimNumber);
             return false;
         }
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckInputOutDimsForPertoken success");
         return true;
     }
 
     bool CheckInputOutShape() override
     {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== dav3510 CheckInputOutShape begin =====");
         int64_t groupListLen = gmmDsqParams_.groupList->GetViewShape().GetDim(0);
         if (groupListLen > MAX_GROUP_LIST_SIZE) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
@@ -681,10 +668,8 @@ and greater or equal to 4, but actual value is %lu.",
             return false;
         }
         if (gmmDsqParams_.quantMode == QUNAT_MODE_MX) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckInputOutShape dispatch to MX");
             return CheckInputOutShapeForMX();
         } else if (gmmDsqParams_.quantMode == QUNAT_MODE_PERTOKEN) {
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckInputOutShape dispatch to pertoken");
             return CheckInputOutShapeForPertoken();
         } else {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
@@ -698,7 +683,6 @@ and greater or equal to 4, but actual value is %lu.",
 
     bool CheckInputOutShapeForMX()
     {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== dav3510 CheckInputOutShapeForMX begin =====");
         if (!CheckMXTranspose()) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "CheckMXTranspose failed.");
             return false;
@@ -712,13 +696,11 @@ and greater or equal to 4, but actual value is %lu.",
         if (xDtype == DataType::DT_FLOAT4_E2M1 && weightDtype == DataType::DT_FLOAT4_E2M1) {
             return checkMxfp4InputShape();
         }
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckInputOutShapeForMX success");
         return true;
     }
 
     bool CheckInputOutShapeForPertoken()
     {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== dav3510 CheckInputOutShapeForPertoken begin =====");
         if (!CheckPertokenTranspose()) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "CheckPertokenTranspose failed.");
             return false;
@@ -727,15 +709,15 @@ and greater or equal to 4, but actual value is %lu.",
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "CheckPerTokenShape failed.");
             return false;
         }
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckInputOutShapeForPertoken success");
         return true;
     }
 
     bool CheckDtypeValid() override
     {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== dav3510 CheckDtypeValid begin =====");
         DataType xDtype = gmmDsqParams_.x->GetDataType();
         DataType weightDtype = ((*gmmDsqParams_.weight)[0])->GetDataType();
+        DataType xScaleDtype = gmmDsqParams_.xScale->GetDataType();
+        DataType weightScaleDtype = ((*gmmDsqParams_.weightScale)[0])->GetDataType();
         const aclTensor *x = gmmDsqParams_.x;
         const aclTensor *xScale = gmmDsqParams_.xScale;
         const aclTensor *groupList = gmmDsqParams_.groupList;
@@ -784,7 +766,6 @@ and greater or equal to 4, but actual value is %lu.",
 
     bool CheckFormat() override
     {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== dav3510 CheckFormat begin =====");
         size_t wLength = gmmDsqParams_.weight->Size();
         for (size_t i = 0; i < wLength; i++) {
             const aclTensor *weightScale = (*gmmDsqParams_.weightScale)[i];
@@ -826,7 +807,6 @@ and greater or equal to 4, but actual value is %lu.",
                     op::ToString(gmmDsqParams_.outputScale->GetStorageFormat()).GetString());
             return false;
         }
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] dav3510 CheckFormat success");
         return true;
     }
 };

@@ -555,6 +555,26 @@ class AscendW4A8DynamicFusedMoEMethod(AscendMoEScheme):
 
         self.update_bias(layer, w13_bias, w2_bias)
 
+        w13_shape = layer.w13_weight.data.shape
+        w13_weight = layer.w13_weight.data.reshape(-1, 2)
+        w13_weight0 = w13_weight[:, :1]
+        w13_weight1 = w13_weight[:, 1:]
+        w13_weight1_4 = torch.bitwise_left_shift(w13_weight1, 4)
+        w13_weight0_4 = w13_weight0 & 0b00001111
+        layer.w13_weight.data = torch.bitwise_or(w13_weight1_4, w13_weight0_4).reshape(
+            *w13_shape[:-1], w13_shape[-1] // 2
+        ).contiguous()
+
+        w2_shape = layer.w2_weight.data.shape
+        w2_weight = layer.w2_weight.data.reshape(-1, 2)
+        w2_weight0 = w2_weight[:, :1]
+        w2_weight1 = w2_weight[:, 1:]
+        w2_weight1_4 = torch.bitwise_left_shift(w2_weight1, 4)
+        w2_weight0_4 = w2_weight0 & 0b00001111
+        layer.w2_weight.data = torch.bitwise_or(w2_weight1_4, w2_weight0_4).reshape(
+            *w2_shape[:-1], w2_shape[-1] // 2
+        ).contiguous()
+
         print(f'w13_weight dtype before format cast: {layer.w13_weight.data.dtype}, shape: {layer.w13_weight.data.shape}')
         layer.w13_weight.data = torch_npu.npu_format_cast(layer.w13_weight.data,29)
         print(f'w13_weight dtype after format cast: {layer.w13_weight.data.dtype}, shape: {layer.w13_weight.data.shape}')

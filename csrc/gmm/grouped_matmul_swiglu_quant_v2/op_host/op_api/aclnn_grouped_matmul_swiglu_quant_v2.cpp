@@ -44,23 +44,18 @@ static aclnnStatus aclnnGroupedMatmulSwigluQuantGetWorkspaceSizeCommon(const cha
 {
     GmmDsqHandlerFactory factory;
     auto npuArch = op::GetCurrentPlatformInfo().GetCurNpuArch();
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== GetWorkspaceSizeCommon enter =====");
     factory.registerHandler(NpuArch::DAV_2201,
         std::make_unique<gmm_dsq_base::GroupedMatmulSwigluQuantBaseHandler>());
     factory.registerHandler(NpuArch::DAV_3510,
         std::make_unique<gmmSwigluQuantV2::GroupedMatmulSwigluQuantBaseHandler>());
 
     if (auto *handler = factory.getHandler(npuArch)) {
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] handler selected");
         handler->Initialize(interfaceName, params, workspaceSize, executor);
-        auto ret = handler->Process();
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] GetWorkspaceSizeCommon return");
-        return ret;
+        return handler->Process();
     } else {
          OP_LOGE(ACLNN_ERR_PARAM_INVALID, "interfaceName failed: the soc verison is not support");
     }
 
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] GetWorkspaceSizeCommon return ACLNN_ERR_PARAM_INVALID");
     return ACLNN_ERR_PARAM_INVALID;
 }
 
@@ -78,7 +73,6 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantV2GetWorkspaceSize(const aclTensor *x,
         aclTensor *output, aclTensor *outputScale,
         uint64_t *workspaceSize, aclOpExecutor **executor)
 {
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== aclnnGroupedMatmulSwigluQuantV2GetWorkspaceSize enter =====");
     OP_CHECK_COMM_INPUT(workspaceSize, executor);
     L2_DFX_PHASE_1(aclnnGroupedMatmulSwigluQuantV2,
                    DFX_IN(x, weight, weightScale, xScale, groupList),
@@ -97,11 +91,8 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantV2GetWorkspaceSize(const aclTensor *x,
         .SetLimitAttr(swigluLimit)
         .SetScenario()
         .SetTuningConfig(tuningConfigOptional).Build();        
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] api params built");
     // 调用公共接口
-    auto ret = aclnnGroupedMatmulSwigluQuantGetWorkspaceSizeCommon(__FUNCTION__, params, workspaceSize, executor);
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] aclnnGroupedMatmulSwigluQuantV2GetWorkspaceSize return");
-    return ret;
+    return aclnnGroupedMatmulSwigluQuantGetWorkspaceSizeCommon(__FUNCTION__, params, workspaceSize, executor);
 }
 
 aclnnStatus aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize(const aclTensor *x,
@@ -114,8 +105,6 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize(const aclTen
         aclTensor *output, aclTensor *outputScale,
         uint64_t *workspaceSize, aclOpExecutor **executor)
 {
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "[gmm_v2_host] ===== aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize enter =====");
     OP_CHECK_COMM_INPUT(workspaceSize, executor);
     L2_DFX_PHASE_1(aclnnGroupedMatmulSwigluQuantWeightNzV2,
                    DFX_IN(x, weight, weightScale, xScale, groupList),
@@ -125,7 +114,6 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize(const aclTen
     size_t wLength = weight->Size();
     if (wLength == 1) {
         // 单Tensor场景
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api single branch");
         auto w = (*weight)[0];
         auto storgeShape = w->GetStorageShape();
         auto viewShape = w->GetViewShape();
@@ -136,19 +124,15 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize(const aclTen
                    op::ToString(storgeShape).GetString(), storgeShape.GetDimNum());
         // weight的StorageFormat无条件视为NZ
         weightNZ->SetStorageFormat(op::Format::FORMAT_FRACTAL_NZ);
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api single SetStorageFormat FRACTAL_NZ");
         if (viewShape.GetDimNum() == WEIGHT_NZ_DIM_LIMIT) {
             // 若weight的viewShape为5维则视为NZ
             weightNZ->SetViewFormat(op::Format::FORMAT_FRACTAL_NZ);
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api single SetViewFormat FRACTAL_NZ");
         } else if (viewShape.GetDimNum() == WEIGHT_ND_DIM_LIMIT) {
             // 若weight的viewShape为3维则视为ND
             weightNZ->SetViewFormat(op::Format::FORMAT_ND);
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api single SetViewFormat ND");
         }
     } else {
         // 多Tensor场景
-        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api multi branch");
         for (size_t i = 0; i < wLength; i++) {
             auto w = (*weight)[i];
             auto storgeShape = w->GetStorageShape();
@@ -160,15 +144,12 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize(const aclTen
                        op::ToString(storgeShape).GetString(), storgeShape.GetDimNum());
             // weight的StorageFormat无条件视为NZ
             weightNZ->SetStorageFormat(op::Format::FORMAT_FRACTAL_NZ);
-            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api multi SetStorageFormat FRACTAL_NZ");
             if (viewShape.GetDimNum() == MULTI_WEIGHT_NZ_DIM_LIMIT) {
                 // 若weight的viewShape为4维则视为NZ
                 weightNZ->SetViewFormat(op::Format::FORMAT_FRACTAL_NZ);
-                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api multi SetViewFormat FRACTAL_NZ");
             } else if (viewShape.GetDimNum() == MULTI_WEIGHT_ND_DIM_LIMIT) {
                 // 若weight的viewShape为2维则视为ND
                 weightNZ->SetViewFormat(op::Format::FORMAT_ND);
-                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api multi SetViewFormat ND");
             }
         }
     }
@@ -181,22 +162,16 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize(const aclTen
         .SetLimitAttr(swigluLimit)
         .SetScenario()
         .SetTuningConfig(tuningConfigOptional).Build();        
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] weight_nz_api params built");
     // 调用公共接口
-    auto ret = aclnnGroupedMatmulSwigluQuantGetWorkspaceSizeCommon(__FUNCTION__, params, workspaceSize, executor);
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID,
-            "[gmm_v2_host] aclnnGroupedMatmulSwigluQuantWeightNzV2GetWorkspaceSize return");
-    return ret;
+    return aclnnGroupedMatmulSwigluQuantGetWorkspaceSizeCommon(__FUNCTION__, params, workspaceSize, executor);
 }
 
 aclnnStatus aclnnGroupedMatmulSwigluQuantV2(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor,
                                             aclrtStream stream)
 {
     L2_DFX_PHASE_2(aclnnGroupedMatmulSwigluQuantV2);
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== aclnnGroupedMatmulSwigluQuantV2 launch =====");
     CHECK_COND(CommonOpExecutorRun(workspace, workspaceSize, executor, stream) == ACLNN_SUCCESS, ACLNN_ERR_INNER,
                "This is an error in GroupedMatmulSwigluQuantV2 launch aicore");
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] aclnnGroupedMatmulSwigluQuantV2 return success");
     return ACLNN_SUCCESS;
 }
 
@@ -204,10 +179,8 @@ aclnnStatus aclnnGroupedMatmulSwigluQuantWeightNzV2(void *workspace, uint64_t wo
                                                     aclrtStream stream)
 {
     L2_DFX_PHASE_2(aclnnGroupedMatmulSwigluQuantWeightNzV2);
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] ===== aclnnGroupedMatmulSwigluQuantWeightNzV2 launch =====");
     CHECK_COND(CommonOpExecutorRun(workspace, workspaceSize, executor, stream) == ACLNN_SUCCESS, ACLNN_ERR_INNER,
                "This is an error in GroupedMatmulSwigluQuantWeightNzV2 launch aicore");
-    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_host] aclnnGroupedMatmulSwigluQuantWeightNzV2 return success");
     return ACLNN_SUCCESS;
 }
 
