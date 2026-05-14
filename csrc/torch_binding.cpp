@@ -57,6 +57,7 @@
 #include <mutex>
 #include <sstream>
 #include <unordered_map>
+#include <vector>
 
 namespace vllm_ascend {
 
@@ -1566,6 +1567,24 @@ void npu_scatter_nd_update_v2(
     return;
 }
 
+std::vector<int64_t> get_npu_storage_shape(const at::Tensor& tensor)
+{
+    if (!tensor.is_privateuseone()) {
+        return {static_cast<int64_t>(tensor.storage().nbytes() / tensor.itemsize())};
+    }
+    const auto& desc = NPUBridge::GetNpuStorageImplDesc(tensor);
+    return std::vector<int64_t>(desc.storage_sizes_.begin(), desc.storage_sizes_.end());
+}
+
+int64_t get_npu_storage_format(const at::Tensor& tensor)
+{
+    if (!tensor.is_privateuseone()) {
+        return -1;
+    }
+    const auto& desc = NPUBridge::GetNpuStorageImplDesc(tensor);
+    return static_cast<int64_t>(desc.npu_format_);
+}
+
 } // namespace vllm_ascend
 
 #ifdef ASCEND_PLATFORM_310P
@@ -1670,6 +1689,14 @@ TORCH_LIBRARY_EXPAND(CONCAT(_C, _ascend), ops)
     ops.def("device_print_tensor(Tensor tensor) -> ()");
     ops.impl("device_print_tensor", c10::DispatchKey::CompositeExplicitAutograd,
              static_cast<void (*)(const at::Tensor&)>(&vllm_ascend::device_print));
+
+    ops.def("get_npu_storage_shape(Tensor tensor) -> int[]");
+    ops.impl("get_npu_storage_shape", c10::DispatchKey::CompositeExplicitAutograd,
+             &vllm_ascend::get_npu_storage_shape);
+
+    ops.def("get_npu_storage_format(Tensor tensor) -> int");
+    ops.impl("get_npu_storage_format", c10::DispatchKey::CompositeExplicitAutograd,
+             &vllm_ascend::get_npu_storage_format);
 
     ops.def(
         "grouped_matmul_swiglu_quant_weight_nz(Tensor x, Tensor weight, Tensor weight_scale, Tensor x_scale,"
