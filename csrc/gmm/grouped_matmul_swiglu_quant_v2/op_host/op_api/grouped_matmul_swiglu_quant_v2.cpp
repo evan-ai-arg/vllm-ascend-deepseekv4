@@ -31,20 +31,33 @@ const std::tuple<aclTensor *, aclTensor *> GroupedMatmulSwigluQuantV2(const aclT
                          int64_t quantMode, int64_t quantDtype, bool transposeWeight, int64_t groupListType, 
                          const aclIntArray *tuningConfigOptional, double swigluLimit,aclOpExecutor *executor)
 {
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 enter");
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 before L0_DFX");
     L0_DFX(GroupedMatmulSwigluQuantV2, x, weight, weightScale, xScale, weightAssistanceMatrix, smoothScale,
            groupList, dequantMode, dequantDtype, quantMode, quantDtype, transposeWeight, tuningConfigOptional, swigluLimit);
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 after L0_DFX");
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 before x null check");
     if (x == nullptr) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "x is nullptr.");
         return std::tuple(nullptr, nullptr);
     }
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 after x null check");
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 before initial shape prepare");
     int64_t m = xScale->GetViewShape().GetDim(0);
     int64_t n = (*weightScale)[0]->GetViewShape().GetDim(1);
     int64_t nAfterHalve = static_cast<int64_t>(n / 2);
     gert::Shape outShape({m, nAfterHalve});
     gert::Shape scaleOutShape({m});
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 after initial shape prepare");
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 before AllocTensor output");
     auto out = executor->AllocTensor(outShape, DataType::DT_INT8, ge::FORMAT_ND);
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 after AllocTensor output");
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 before AllocTensor outputScale");
     auto scaleOut = executor->AllocTensor(scaleOutShape, DataType::DT_FLOAT, ge::FORMAT_ND);
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 after AllocTensor outputScale");
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 before DAV_3510 branch");
     if (op::GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_3510) {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 DAV_3510 branch enter");
         n = transposeWeight ? (*weightScale)[0]->GetViewShape().GetDim(1) : // 转置情况下weightScale的第1维是n
                             (*weightScale)[0]->GetViewShape().GetDim(2); // 非转置情况下weightScale的第2维是n
         nAfterHalve = static_cast<int64_t>(n / 2); // outShape需要为[M, N / 2]
@@ -57,30 +70,41 @@ const std::tuple<aclTensor *, aclTensor *> GroupedMatmulSwigluQuantV2(const aclT
         } else {
             scaleOutShapeV2 = gert::Shape({m});
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 before DAV_3510 AllocTensor output");
         out = executor->AllocTensor(outShapeV2, static_cast<ge::DataType>(quantDtype), ge::FORMAT_ND);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 after DAV_3510 AllocTensor output");
         // 当quantMode等于2时，outScale的DataType为FLOAT8_E8M0
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 before DAV_3510 AllocTensor outputScale");
         scaleOut = quantMode == 2 ? executor->AllocTensor(scaleOutShapeV2, DataType::DT_FLOAT8_E8M0, ge::FORMAT_ND) :
                                     executor->AllocTensor(scaleOutShapeV2, DataType::DT_FLOAT, ge::FORMAT_ND);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 after DAV_3510 AllocTensor outputScale");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 DAV_3510 branch exit");
     }
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 after DAV_3510 branch");
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 before INFER_SHAPE");
     auto ret = INFER_SHAPE(GroupedMatmulSwigluQuantV2,
                     OP_INPUT(x, xScale, groupList, weight, weightScale, weightAssistanceMatrix, bias, smoothScale),
                     OP_OUTPUT(out, scaleOut), OP_ATTR(dequantMode, dequantDtype, quantMode, quantDtype, transposeWeight,
                     groupListType, tuningConfigOptional, swigluLimit));
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 after INFER_SHAPE");
     if (ret != ACLNN_SUCCESS) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "InferShape failed.");
         return std::tuple(nullptr, nullptr);
     }
 
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 before ADD_TO_LAUNCHER_LIST_AICORE");
     ret = ADD_TO_LAUNCHER_LIST_AICORE(
         GroupedMatmulSwigluQuantV2,
         OP_INPUT(x, xScale, groupList, weight, weightScale, weightAssistanceMatrix, bias, smoothScale),
         OP_OUTPUT(out, scaleOut), OP_ATTR(dequantMode, dequantDtype, quantMode, quantDtype, transposeWeight,
                         groupListType, tuningConfigOptional, swigluLimit));
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 after ADD_TO_LAUNCHER_LIST_AICORE");
     if (ret != ACLNN_SUCCESS) {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "ADD_TO_LAUNCHER_LIST_AICORE failed.");
         return std::tuple(nullptr, nullptr);
     }
 
+    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] l0op::GroupedMatmulSwigluQuantV2 exit");
     return std::tie(out, scaleOut);
 }
 

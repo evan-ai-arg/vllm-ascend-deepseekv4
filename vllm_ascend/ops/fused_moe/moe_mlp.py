@@ -279,21 +279,20 @@ def quant_apply_mlp(
             _print_gmm_v2_arg("dequant_mode", 0)
             _print_gmm_v2_arg("swiglu_limit", swiglu_limit)
             print("===== grouped_matmul_swiglu_quant_v2 inputs end =====")
-            print(f'---start dump tensor rank0----')
-            torch.npu.synchronize()  
-            torch.distributed.barrier()  # Ensure all ranks reach this point before any rank starts dumping tensors
-            torch.npu.synchronize()  
-            if not os.path.exists(f'./debug_gmm_v2_{torch.distributed.get_rank()}'):
-                os.makedirs(f'./debug_gmm_v2_{torch.distributed.get_rank()}')
-                torch.save(hidden_states,f'./debug_gmm_v2_{torch.distributed.get_rank()}/hidden_states.pt')
-                torch.save(w1,f'./debug_gmm_v2_{torch.distributed.get_rank()}/weight.pt')
-                print(f'weight_scale: {weight_scale}')
-                torch.save(weight_scale,f'./debug_gmm_v2_{torch.distributed.get_rank()}/weight_scale.pt')
-                torch.save(pertoken_scale,f'./debug_gmm_v2_{torch.distributed.get_rank()}/x_scale.pt')
-                torch.save(group_list_v2,f'./debug_gmm_v2_{torch.distributed.get_rank()}/group_list.pt')
-                torch.save(bias1,f'./debug_gmm_v2_{torch.distributed.get_rank()}/weight_assist_matrix.pt')
-            torch.distributed.barrier()  # Ensure all ranks finish dumping tensors before any rank proceeds
-            print(f'---end dump tensor rank0----')
+            # print(f'---start dump tensor rank0----')
+            # torch.npu.synchronize()  
+            # torch.distributed.barrier()  # Ensure all ranks reach this point before any rank starts dumping tensors
+            # torch.npu.synchronize()  
+            # if not os.path.exists(f'./debug_gmm_v2_{torch.distributed.get_rank()}'):
+            #     os.makedirs(f'./debug_gmm_v2_{torch.distributed.get_rank()}')
+            #     torch.save(hidden_states,f'./debug_gmm_v2_{torch.distributed.get_rank()}/hidden_states.pt')
+            #     torch.save(w1[0],f'./debug_gmm_v2_{torch.distributed.get_rank()}/weight.pt')
+            #     torch.save(weight_scale[0],f'./debug_gmm_v2_{torch.distributed.get_rank()}/weight_scale.pt')
+            #     torch.save(pertoken_scale,f'./debug_gmm_v2_{torch.distributed.get_rank()}/x_scale.pt')
+            #     torch.save(group_list_v2,f'./debug_gmm_v2_{torch.distributed.get_rank()}/group_list.pt')
+            #     torch.save(bias1,f'./debug_gmm_v2_{torch.distributed.get_rank()}/weight_assist_matrix.pt')
+            # torch.distributed.barrier()  # Ensure all ranks finish dumping tensors before any rank proceeds
+            # print(f'---end dump tensor rank0----')
             hidden_states, swiglu_out_scale = torch.ops._C_ascend.grouped_matmul_swiglu_quant_v2(
                 x=hidden_states,
                 weight=w1,

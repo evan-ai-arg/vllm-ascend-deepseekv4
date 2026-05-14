@@ -530,14 +530,19 @@ and greater or equal to 4, but actual value is %lu.",
 
     bool CheckInputOutDims() override
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutDims enter");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutDims before CheckAttrs");
         if (!CheckAttrs()) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "CheckAttrs failed.");
             return false;
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutDims after CheckAttrs");
 
         if (gmmDsqParams_.quantMode == QUNAT_MODE_MX) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutDims before CheckInputOutDimsForMX");
             return CheckInputOutDimsForMX();
         } else if (gmmDsqParams_.quantMode == QUNAT_MODE_PERTOKEN) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutDims before CheckInputOutDimsForPertoken");
             return CheckInputOutDimsForPertoken();
         } else {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
@@ -550,6 +555,7 @@ and greater or equal to 4, but actual value is %lu.",
 
     bool CheckInputOutDimsForMX()
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutDimsForMX enter");
         auto xDimNumber = gmmDsqParams_.x->GetViewShape().GetDimNum();
         auto xScaleDimNumber = gmmDsqParams_.xScale->GetViewShape().GetDimNum();
         auto outputDimNumber = gmmDsqParams_.output->GetViewShape().GetDimNum();
@@ -595,10 +601,12 @@ and greater or equal to 4, but actual value is %lu.",
                     weightDimNumber);
             return false;
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutDimsForMX exit");
         return true;
     }
     bool CheckInputOutDimsForPertoken()
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutDimsForPertoken enter");
         auto xDimNumber = gmmDsqParams_.x->GetViewShape().GetDimNum();
         auto xScaleDimNumber = gmmDsqParams_.xScale->GetViewShape().GetDimNum();
         auto outputDimNumber = gmmDsqParams_.output->GetViewShape().GetDimNum();
@@ -644,11 +652,13 @@ and greater or equal to 4, but actual value is %lu.",
                     weightDimNumber);
             return false;
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutDimsForPertoken exit");
         return true;
     }
 
     bool CheckInputOutShape() override
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShape enter");
         int64_t groupListLen = gmmDsqParams_.groupList->GetViewShape().GetDim(0);
         if (groupListLen > MAX_GROUP_LIST_SIZE) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
@@ -668,8 +678,10 @@ and greater or equal to 4, but actual value is %lu.",
             return false;
         }
         if (gmmDsqParams_.quantMode == QUNAT_MODE_MX) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShape before CheckInputOutShapeForMX");
             return CheckInputOutShapeForMX();
         } else if (gmmDsqParams_.quantMode == QUNAT_MODE_PERTOKEN) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShape before CheckInputOutShapeForPertoken");
             return CheckInputOutShapeForPertoken();
         } else {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID,
@@ -683,32 +695,45 @@ and greater or equal to 4, but actual value is %lu.",
 
     bool CheckInputOutShapeForMX()
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForMX enter");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForMX before CheckMXTranspose");
         if (!CheckMXTranspose()) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "CheckMXTranspose failed.");
             return false;
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForMX after CheckMXTranspose");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForMX before CheckMXShape");
         if (!CheckMXShape()) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "CheckMXShape failed.");
             return false;
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForMX after CheckMXShape");
         DataType xDtype = gmmDsqParams_.x->GetDataType();
         DataType weightDtype = ((*gmmDsqParams_.weight)[0])->GetDataType();
         if (xDtype == DataType::DT_FLOAT4_E2M1 && weightDtype == DataType::DT_FLOAT4_E2M1) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForMX before checkMxfp4InputShape");
             return checkMxfp4InputShape();
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForMX exit");
         return true;
     }
 
     bool CheckInputOutShapeForPertoken()
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForPertoken enter");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForPertoken before CheckPertokenTranspose");
         if (!CheckPertokenTranspose()) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "CheckPertokenTranspose failed.");
             return false;
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForPertoken after CheckPertokenTranspose");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForPertoken before CheckPertokenShape");
         if (!CheckPertokenShape()) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "CheckPerTokenShape failed.");
             return false;
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForPertoken after CheckPertokenShape");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmmSwigluQuantV2::CheckInputOutShapeForPertoken exit");
         return true;
     }
 

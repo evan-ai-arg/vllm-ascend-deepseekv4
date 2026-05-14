@@ -98,7 +98,10 @@ protected:
 
     bool CheckInputOutDimsA4W4orA8W4()
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 enter");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 before x dim check");
         OP_CHECK_WRONG_DIMENSION(gmmDsqParams_.x, X_DIM_LIMIT, return false);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 after x dim check");
         if (gmmDsqParams_.isA4W4 && gmmDsqParams_.weightAssistMatrix != nullptr) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "In the A4W4 scenario, the weightAssistMatrix input must be nullptr.");
             return false;
@@ -108,34 +111,44 @@ protected:
         }
         size_t wLength = gmmDsqParams_.weight->Size();
         for (size_t i = 0; i < wLength; i++) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 loop enter");
             const aclTensor* w = (*gmmDsqParams_.weight)[i];
             const aclTensor* wScale = (*gmmDsqParams_.weightScale)[i];
             op::Format weightViewFormat = w->GetViewFormat();
             bool isSingle = (wLength == 1);
             // 检查权重维度
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 before weight dim check");
             OP_CHECK_WRONG_DIMENSION(w, 
                 (isSingle ? 
                     (IsPrivateFormat(weightViewFormat) ? WEIGHT_NZ_DIM_LIMIT : WEIGHT_ND_DIM_LIMIT) :
                     (IsPrivateFormat(weightViewFormat) ? MULTI_WEIGHT_NZ_DIM_LIMIT : MULTI_WEIGHT_ND_DIM_LIMIT)), 
                 return false);
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 after weight dim check");
             // 检查权重Scale维度
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 before weightScale dim check");
             OP_CHECK_WRONG_DIMENSION(wScale,
                 (isSingle ?
                     (gmmDsqParams_.dequantMode == 0 ? SINGLE_WEIGHT_SCALE_PERCHANNEL_DIM_LIMIT : SINGLE_WEIGHT_SCALE_PERGROUP_DIM_LIMIT) :
                     (gmmDsqParams_.dequantMode == 0 ? MULTI_WEIGHT_SCALE_PERCHANNEL_DIM_LIMIT : MULTI_WEIGHT_SCALE_PERGROUP_DIM_LIMIT)),
                 return false);
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 after weightScale dim check");
             // 检查辅助矩阵（A8W4模式）
             if (gmmDsqParams_.isA8W4) {
                 const aclTensor* weightAssistMatrix = (*gmmDsqParams_.weightAssistMatrix)[i];
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 before weightAssistMatrix dim check");
                 OP_CHECK_WRONG_DIMENSION(weightAssistMatrix,
                     (isSingle ? SINGLE_WEIGHT_ASSIST_MATRIX_DIM_LIMIT : MULTI_WEIGHT_ASSIST_MATRIX_DIM_LIMIT),
                     return false);
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 after weightAssistMatrix dim check");
             }
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 loop exit");
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 before tail dim checks");
         OP_CHECK_WRONG_DIMENSION(gmmDsqParams_.xScale, TOKEN_SCALE_DIM_LIMIT, return false);
         OP_CHECK_WRONG_DIMENSION(gmmDsqParams_.groupList, GROUP_LIST_DIM_LIMIT, return false);
         OP_CHECK_WRONG_DIMENSION(gmmDsqParams_.output, QUANTOUT_DIM_LIMIT, return false);
         OP_CHECK_WRONG_DIMENSION(gmmDsqParams_.outputScale, QUANTSCALEOUT_DIM_LIMIT, return false);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDimsA4W4orA8W4 exit");
         return true;
     }
 
@@ -401,6 +414,7 @@ protected:
 
     bool CheckInputOutShapeA8W4orA4W4()
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShapeA8W4orA4W4 enter");
         int64_t m = gmmDsqParams_.x->GetViewShape().GetDim(0);
         int64_t k = gmmDsqParams_.x->GetViewShape().GetDim(1);
         int64_t e = 1;
@@ -456,19 +470,27 @@ protected:
         op::Shape outputExpectShape = {m, nAfterHalve};
         // outputScale的shape期望为[M]
         op::Shape outputScaleExpectShape = {m};
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShapeA8W4orA4W4 before CheckTensorListShapeA8W4orA4W4");
         auto ret = CheckTensorListShapeA8W4orA4W4(e, k, n);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShapeA8W4orA4W4 after CheckTensorListShapeA8W4orA4W4");
         if (!ret) {
             return false;
         }
 
         for (size_t i = 0; i < wLength; i++) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShapeA8W4orA4W4 weightScale shape loop enter");
             const aclTensor* wScale = (*gmmDsqParams_.weightScale)[i];
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShapeA8W4orA4W4 before weightScale shape check");
             OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(wScale, weightScaleExpectShape, return false);
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShapeA8W4orA4W4 after weightScale shape check");
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShapeA8W4orA4W4 weightScale shape loop exit");
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShapeA8W4orA4W4 before tail shape checks");
         OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(gmmDsqParams_.x, xExpectShape, return false);
         OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(gmmDsqParams_.xScale, xScaleExpectShape, return false);
         OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(gmmDsqParams_.output, outputExpectShape, return false);
         OP_CHECK_SHAPE_NOT_EQUAL_WITH_EXPECTED_SIZE(gmmDsqParams_.outputScale, outputScaleExpectShape, return false);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShapeA8W4orA4W4 after tail shape checks");
         // groupList的长度应小于等于weight的专家数
         int64_t groupListLen = gmmDsqParams_.groupList->GetViewShape().GetDim(0);
         if (groupListLen > e) {
@@ -501,6 +523,7 @@ protected:
             return false;
         }
         (void)KGroupSize;
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShapeA8W4orA4W4 exit");
         return true;
     }
 
@@ -563,23 +586,30 @@ protected:
 
     bool CheckInputOutDims() override
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDims enter");
         if (gmmDsqParams_.x->GetDataType() == DataType::DT_INT8
                 && ((*gmmDsqParams_.weight)[0])->GetDataType() == DataType::DT_INT8) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDims before CheckInputOutDimsA8W8");
             return CheckInputOutDimsA8W8();
         }
         // A8W4或者A4W4场景 INT32为兼容torch_npu考虑，实际计算时，1个INT32数据会被视为8个INT4数据
         if (gmmDsqParams_.isA8W4 || gmmDsqParams_.isA4W4) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDims A4W4orA8W4 branch enter");
             bool transposeWeight = IsTransposeLastTwoDims((*gmmDsqParams_.weight)[0]);
             gmmDsqParams_.transposeWeight = transposeWeight;
             // 将INT32视为8个Int4数据，调整viewShape和dtype便于后续统一校验
             if (gmmDsqParams_.x->GetDataType() == DataType::DT_INT32) {
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDims before UnpackInt32ToInt4 x");
                 UnpackInt32ToInt4(gmmDsqParams_.x, "x");
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDims after UnpackInt32ToInt4 x");
             }
             if (((*gmmDsqParams_.weight)[0])->GetDataType() == DataType::DT_INT32) {
                 size_t wLength = gmmDsqParams_.weight->Size();
                 for (size_t i = 0; i < wLength; i++) {
+                    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDims before UnpackInt32ToInt4 weight");
                     const aclTensor *w = (*gmmDsqParams_.weight)[i];
                     UnpackInt32ToInt4(w, "weight");
+                    OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDims after UnpackInt32ToInt4 weight");
                 }
             }
             
@@ -599,27 +629,34 @@ protected:
                 }
             }
             if (((*gmmDsqParams_.weightScale)[0])->GetDataType() == DataType::DT_INT64) {
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDims before weightScale dtype fix");
                 size_t weightScaleLength = gmmDsqParams_.weightScale->Size();
                 for (size_t i = 0; i < weightScaleLength; i++) {
                     auto weightScale_fix = const_cast<aclTensor *>((*gmmDsqParams_.weightScale)[i]);
                     weightScale_fix->SetDataType(DataType::DT_UINT64);
                 }
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDims after weightScale dtype fix");
             }
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDims before CheckInputOutDimsA4W4orA8W4");
             return CheckInputOutDimsA4W4orA8W4();
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutDims exit false");
         return false;
     }
 
     bool CheckInputOutShape() override
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShape enter");
         if (gmmDsqParams_.x->GetDataType() == DataType::DT_INT8
                 && ((*gmmDsqParams_.weight)[0])->GetDataType() == DataType::DT_INT8) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShape before CheckInputOutShapeA8W8");
             return CheckInputOutShapeA8W8();
         }
         // // A8W4场景或A4W4场景
         // if (gmmDsqParams_.isA8W4 || gmmDsqParams_.isA4W4) {
         //     return CheckInputOutShapeA8W4orA4W4();
         // }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShape exit false");
         return false;
     }
 

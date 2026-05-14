@@ -224,6 +224,7 @@ protected:
 
     virtual aclnnStatus CheckParams()
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::CheckParams enter");
         // 1. 检查参数是否为空指针、空tensor
         // CHECK_RET(CheckNotNull(), ACLNN_ERR_PARAM_NULLPTR);
         // CHECK_RET(CheckEmptyTensor(), ACLNN_ERR_PARAM_INVALID);
@@ -240,12 +241,15 @@ protected:
         // // 5. 检查数据形状是否支持
         // CHECK_RET(CheckFormat(), ACLNN_ERR_PARAM_INVALID);
 
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::CheckParams exit");
         return ACLNN_SUCCESS;
     }
 
     void CheckOptionalTensorListEmpty(const aclTensorList *&tensorList) const
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty enter");
         if (tensorList == nullptr) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty exit null");
             return;
         }
 
@@ -257,124 +261,189 @@ protected:
                 tensorList = nullptr;
             }
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty exit");
     }
 
     void CreateEmptyTensor(const aclDataType dataType, const aclTensorList *&tensorList,
             aclTensorList *&emptyTensorList) const
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CreateEmptyTensor enter");
         if (tensorList != nullptr) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CreateEmptyTensor exit existing");
             return;
         }
 
         FVector<aclTensor*> emptyTensors;
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CreateEmptyTensor before AllocTensor");
         aclTensor *emptyTensor = l0Executor_->AllocTensor({0}, static_cast<op::DataType>(dataType));
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CreateEmptyTensor after AllocTensor");
         emptyTensors.emplace_back(emptyTensor);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CreateEmptyTensor before AllocTensorList");
         emptyTensorList = l0Executor_->AllocTensorList(emptyTensors.data(), emptyTensors.size());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CreateEmptyTensor after AllocTensorList");
         tensorList = emptyTensorList;
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CreateEmptyTensor exit");
     }
 
     aclnnStatus DataContiguous(const aclTensorList *&tensors) const
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguous enter");
         std::vector<const aclTensor *> tensorsVec;
         const aclTensor *contiguousTensor = nullptr;
         for (size_t i = 0; i < tensors->Size(); ++i) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguous loop enter");
             const aclTensor *tensor = (*tensors)[i];
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguous before l0op::Contiguous");
             contiguousTensor = l0op::Contiguous(tensor, l0Executor_);
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguous after l0op::Contiguous");
             CHECK_RET(contiguousTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
             tensorsVec.push_back(contiguousTensor);
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguous loop exit");
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguous before AllocTensorList");
         tensors = l0Executor_->AllocTensorList(tensorsVec.data(), tensorsVec.size());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguous after AllocTensorList");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguous exit");
         return ACLNN_SUCCESS;
     }
 
     aclnnStatus DataContiguousWeight(const aclTensorList *&tensors) const
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguousWeight enter");
         std::vector<const aclTensor *> tensorsVec;
         const aclTensor *contiguousTensor = nullptr;
         for (size_t i = 0; i < tensors->Size(); ++i) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguousWeight loop enter");
             const aclTensor *tensor = (*tensors)[i];
             if (!IsPrivateFormat(tensor->GetStorageFormat())) {
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguousWeight before l0op::Contiguous");
                 contiguousTensor = l0op::Contiguous(tensor, l0Executor_);
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguousWeight after l0op::Contiguous");
                 CHECK_RET(contiguousTensor != nullptr, ACLNN_ERR_INNER_NULLPTR);
                 tensorsVec.push_back(contiguousTensor);
             } else {
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguousWeight private format branch");
                 tensorsVec.push_back(tensor);
             }
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguousWeight loop exit");
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguousWeight before AllocTensorList");
         tensors = l0Executor_->AllocTensorList(tensorsVec.data(), tensorsVec.size());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguousWeight after AllocTensorList");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] DataContiguousWeight exit");
         return ACLNN_SUCCESS;
     }
 
     virtual aclnnStatus CovertDataContiguous()
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous enter");
         aclTensorList *emptyWeightAssistMatrixList = nullptr;
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous before CheckOptionalTensorListEmpty");
         CheckOptionalTensorListEmpty(gmmDsqParams_.weightAssistMatrix);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous after CheckOptionalTensorListEmpty");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous before CreateEmptyTensor");
         CreateEmptyTensor(aclDataType::ACL_FLOAT, gmmDsqParams_.weightAssistMatrix,
             emptyWeightAssistMatrixList);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous after CreateEmptyTensor");
 
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous before DataContiguousWeight");
         CHECK_COND(DataContiguousWeight(gmmDsqParams_.weight) == ACLNN_SUCCESS, ACLNN_ERR_INNER_NULLPTR,
                     "Contiguous weight failed.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous after DataContiguousWeight");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous before DataContiguous weightScale");
         CHECK_COND(DataContiguous(gmmDsqParams_.weightScale) == ACLNN_SUCCESS, ACLNN_ERR_INNER_NULLPTR,
                     "Contiguous weightScale failed.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous after DataContiguous weightScale");
         if (gmmDsqParams_.weightAssistMatrix != nullptr && gmmDsqParams_.weightAssistMatrix->Size() != 0) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous before DataContiguous weightAssistMatrix");
             CHECK_COND(DataContiguous(gmmDsqParams_.weightAssistMatrix) == ACLNN_SUCCESS, ACLNN_ERR_INNER_NULLPTR,
                     "Contiguous weightAssistMatrix failed.");
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous after DataContiguous weightAssistMatrix");
         }
 
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous before Contiguous x");
         gmmDsqParams_.x = l0op::Contiguous(gmmDsqParams_.x, l0Executor_);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous after Contiguous x");
         CHECK_COND(gmmDsqParams_.x != nullptr, ACLNN_ERR_INNER_NULLPTR, "Contiguous groupList failed.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous before Contiguous xScale");
         gmmDsqParams_.xScale = l0op::Contiguous(gmmDsqParams_.xScale, l0Executor_);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous after Contiguous xScale");
         CHECK_COND(gmmDsqParams_.xScale != nullptr, ACLNN_ERR_INNER_NULLPTR, "Contiguous xScale failed.");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous before Contiguous groupList");
         gmmDsqParams_.groupList = l0op::Contiguous(gmmDsqParams_.groupList, l0Executor_);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous after Contiguous groupList");
         CHECK_COND(gmmDsqParams_.groupList != nullptr, ACLNN_ERR_INNER_NULLPTR, "Contiguous groupList failed.");
 
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CovertDataContiguous exit");
         return ACLNN_SUCCESS;
     }
 
 public:
     void Initialize(const char *interfaceName, GroupedMatmulSwigluQuantParamsBase &params, uint64_t *workspaceSize, aclOpExecutor **executor)
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Initialize enter");
         interfaceName_ = interfaceName;
         gmmDsqParams_ = params;
         workspaceSize_ = workspaceSize;
         executor_ = executor;
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Initialize exit");
     }
 
     aclnnStatus Process()
     {
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process enter");
         // 固定写法，创建OpExecutor
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process before CREATE_EXECUTOR");
         auto uniqueExecutor = CREATE_EXECUTOR();
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process after CREATE_EXECUTOR");
         CHECK_RET(uniqueExecutor.get() != nullptr, ACLNN_ERR_INNER_CREATE_EXECUTOR);
         l0Executor_ = uniqueExecutor.get();
 
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process before CheckParams");
         auto ret = CheckParams();
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process after CheckParams");
         CHECK_RET(ret == ACLNN_SUCCESS, ret);
 
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process before DAV_3510 zero check");
         if (op::GetCurrentPlatformInfo().GetCurNpuArch() == NpuArch::DAV_3510) {
             auto x1MDim = gmmDsqParams_.x->GetViewShape().GetDim(0);
             auto x2NIndex = (*gmmDsqParams_.weight)[0]->GetViewShape().GetDimNum() - 1;
             auto x2NDim = (*gmmDsqParams_.weight)[0]->GetViewShape().GetDim(x2NIndex);
             if (x1MDim == 0 || x2NDim == 0) {
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process zero dim return");
                 *workspaceSize_ = 0ULL;
                 uniqueExecutor.ReleaseTo(executor_);
                 return ACLNN_SUCCESS;
             }
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process after DAV_3510 zero check");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process before original shape loop");
         for (size_t i = 0; i < gmmDsqParams_.weight->Size(); i++) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process original shape loop enter");
             auto *w = (*gmmDsqParams_.weight)[i];
             if (IsPrivateFormat(w->GetStorageFormat())) {
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process before SetOriginalShape");
                 w->SetOriginalShape(w->GetViewShape());
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process after SetOriginalShape");
             }
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process original shape loop exit");
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process after original shape loop");
         // 空Tensor场景
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process before empty tensor check");
         if (gmmDsqParams_.output->IsEmpty() || gmmDsqParams_.groupList->IsEmpty() || gmmDsqParams_.outputScale->IsEmpty()) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process empty tensor return");
             *workspaceSize_ = 0ULL;
             uniqueExecutor.ReleaseTo(executor_);
             return ACLNN_SUCCESS;
         }
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process after empty tensor check");
 
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process before CovertDataContiguous");
         ret = CovertDataContiguous();
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process after CovertDataContiguous");
         CHECK_RET(ret == ACLNN_SUCCESS, ret);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process before l0op::GroupedMatmulSwigluQuantV2");
         auto ret0 = l0op::GroupedMatmulSwigluQuantV2(gmmDsqParams_.x, gmmDsqParams_.weight, gmmDsqParams_.weightScale,
                                                 gmmDsqParams_.xScale, gmmDsqParams_.weightAssistMatrix,
                                                 gmmDsqParams_.bias,
@@ -383,18 +452,28 @@ public:
                                                 gmmDsqParams_.quantMode, gmmDsqParams_.quantDtype,
                                                 gmmDsqParams_.transposeWeight, gmmDsqParams_.groupListType,
                                                 gmmDsqParams_.tuningConfig,gmmDsqParams_.swigluLimit, uniqueExecutor.get());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process after l0op::GroupedMatmulSwigluQuantV2");
         CHECK_RET(ret0 != std::tuple(nullptr, nullptr), ACLNN_ERR_INNER_NULLPTR);
 
         auto out0 = std::get<OUTPUT_IDX_0>(ret0);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process before ViewCopy output");
         auto ret1 = l0op::ViewCopy(out0, gmmDsqParams_.output, uniqueExecutor.get());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process after ViewCopy output");
         CHECK_RET(ret1 != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
         auto out1 = std::get<OUTPUT_IDX_1>(ret0);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process before ViewCopy outputScale");
         auto ret2 = l0op::ViewCopy(out1, gmmDsqParams_.outputScale, uniqueExecutor.get());
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process after ViewCopy outputScale");
         CHECK_RET(ret2 != nullptr, ACLNN_ERR_INNER_NULLPTR);
 
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process before GetWorkspaceSize");
         *workspaceSize_ = uniqueExecutor->GetWorkspaceSize();
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process after GetWorkspaceSize");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process before ReleaseTo");
         uniqueExecutor.ReleaseTo(executor_);
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process after ReleaseTo");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::Process exit");
         return ACLNN_SUCCESS;
     }
 
