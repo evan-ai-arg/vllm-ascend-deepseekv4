@@ -44,7 +44,7 @@ def _print_gmm_v2_arg(name: str, value: object) -> None:
             npu_format = torch_npu.get_npu_format(value)
         except Exception as err:
             npu_format = f"unavailable({type(err).__name__})"
-        print(f"{name}: shape={tuple(value.shape)}, dtype={value.dtype}, npu_format={npu_format}")
+        print(f"{name}: shape={tuple(value.shape)}, dtype={value.dtype}, npu_format={npu_format}, is_contiguous={value.is_contiguous()}")
         return
     if isinstance(value, (list, tuple)):
         print(f"{name}: TensorList len={len(value)}")
