@@ -248,22 +248,33 @@ protected:
     void CheckOptionalTensorListEmpty(const aclTensorList *&tensorList) const
     {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty enter");
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty before nullptr check");
         if (tensorList == nullptr) {
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty exit null");
             return;
         }
 
+        OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty before Size zero check");
         if (tensorList->Size() == 0) {
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty before set nullptr for empty list");
             tensorList = nullptr;
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty after set nullptr for empty list");
         } else if (tensorList->Size() == 1) {
-            op::Shape shape = (*tensorList)[0]->GetViewShape();
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty before tensor index 0");
+            auto tensor = (*tensorList)[0];
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty after tensor index 0");
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty before GetViewShape");
+            op::Shape shape = tensor->GetViewShape();
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty after GetViewShape");
+            OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty before dim empty tensor check");
             if (shape.GetDimNum() == 1 && shape.GetDim(0) == 0) {
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty before set nullptr for empty tensor");
                 tensorList = nullptr;
+                OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty after set nullptr for empty tensor");
             }
         }
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] CheckOptionalTensorListEmpty exit");
     }
-
     void CreateEmptyTensor(const aclDataType dataType, const aclTensorList *&tensorList,
             aclTensorList *&emptyTensorList) const
     {
