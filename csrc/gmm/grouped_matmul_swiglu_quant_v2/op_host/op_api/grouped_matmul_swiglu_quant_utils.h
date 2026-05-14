@@ -226,20 +226,20 @@ protected:
     {
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::CheckParams enter");
         // 1. 检查参数是否为空指针、空tensor
-        // CHECK_RET(CheckNotNull(), ACLNN_ERR_PARAM_NULLPTR);
-        // CHECK_RET(CheckEmptyTensor(), ACLNN_ERR_PARAM_INVALID);
+        CHECK_RET(CheckNotNull(), ACLNN_ERR_PARAM_NULLPTR);
+        CHECK_RET(CheckEmptyTensor(), ACLNN_ERR_PARAM_INVALID);
 
-        // // 2. 校验输入、输出参数维度
-        // CHECK_RET(CheckInputOutDims(), ACLNN_ERR_PARAM_INVALID);
+        // 2. 校验输入、输出参数维度
+        CHECK_RET(CheckInputOutDims(), ACLNN_ERR_PARAM_INVALID);
 
-        // // 3. 校验输入、输出shape参数
-        // CHECK_RET(CheckInputOutShape(), ACLNN_ERR_PARAM_INVALID);
+        // 3. 校验输入、输出shape参数
+        CHECK_RET(CheckInputOutShape(), ACLNN_ERR_PARAM_INVALID);
 
-        // // 4. 检查输入的数据类型是否在支持的数据类型范围之内
-        // CHECK_RET(CheckDtypeValid(), ACLNN_ERR_PARAM_INVALID);
+        // 4. 检查输入的数据类型是否在支持的数据类型范围之内
+        CHECK_RET(CheckDtypeValid(), ACLNN_ERR_PARAM_INVALID);
 
-        // // 5. 检查数据形状是否支持
-        // CHECK_RET(CheckFormat(), ACLNN_ERR_PARAM_INVALID);
+        // 5. 检查数据形状是否支持
+        CHECK_RET(CheckFormat(), ACLNN_ERR_PARAM_INVALID);
 
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] GroupedMatmulSwigluQuantHandler::CheckParams exit");
         return ACLNN_SUCCESS;

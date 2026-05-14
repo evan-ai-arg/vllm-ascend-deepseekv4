@@ -652,10 +652,10 @@ protected:
             OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShape before CheckInputOutShapeA8W8");
             return CheckInputOutShapeA8W8();
         }
-        // // A8W4场景或A4W4场景
-        // if (gmmDsqParams_.isA8W4 || gmmDsqParams_.isA4W4) {
-        //     return CheckInputOutShapeA8W4orA4W4();
-        // }
+        // A8W4场景或A4W4场景
+        if (gmmDsqParams_.isA8W4 || gmmDsqParams_.isA4W4) {
+            return CheckInputOutShapeA8W4orA4W4();
+        }
         OP_LOGE(ACLNN_ERR_PARAM_INVALID, "[gmm_v2_trace] gmm_dsq_base::CheckInputOutShape exit false");
         return false;
     }
